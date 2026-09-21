@@ -1,0 +1,209 @@
+  // ===================== Colori dei bersagli =====================
+  //
+  // Due colori scelti, otto scritti. Le ombre non si chiedono: si derivano
+  // con la stessa regola misurata sulle tavolozze del gioco (stessa tinta,
+  // stessa saturazione, luminosita' al 70%). Chi vuole le tocca sotto
+  // "Tutti i colori", e da quel momento restano come le ha messe.
+
+  let _colStato = null;      // le tavolozze come stanno nel gioco
+  let _colTav = 0;           // quale si sta modificando
+  let _colColori = {};       // gli otto colori correnti nell'editor
+  let _colOstManuale = false;
+
+  async function coloriApri() {
+    const m = document.getElementById('col-modale');
+    if (!m) return;
+    m.hidden = false;
+    const r = await api().colori_stato();
+    if (!r || !r.ok) {
+      coloriMsg((r && r.error) || 'non riesco a leggere i colori del gioco');
+      return;
+    }
+    _colStato = r;
+    coloriTabs();
+    coloriCarica(_colTav);
+  }
+  window.coloriApri = coloriApri;
+
+  function coloriChiudi() {
+    const m = document.getElementById('col-modale');
+    if (m) m.hidden = true;
+  }
+  window.coloriChiudi = coloriChiudi;
+
+  function coloriMsg(t, buono) {
+    const e = document.getElementById('col-msg');
+    if (!e) return;
+    e.textContent = t || '';
+    e.className = 'col-msg' + (buono ? ' ok' : '');
+  }
+
+  function coloriTabs() {
+    const c = document.getElementById('col-tabs');
+    if (!c || !_colStato) return;
+    c.innerHTML = _colStato.tavolozze.map((t, i) => {
+      const sx = t.colori.left1, dx = t.colori.right1;
+      return '<button class="col-tab' + (i === _colTav ? ' scelta' : '') +
+        '" data-i="' + i + '">' +
+        '<span class="col-pill"><i style="background:' + sx + '"></i>' +
+        '<i style="background:' + dx + '"></i></span>' + t.nome + '</button>';
+    }).join('');
+  }
+
+  function coloriCarica(i) {
+    _colTav = i;
+    _colOstManuale = false;
+    const t = _colStato.tavolozze[i];
+    _colColori = Object.assign({}, t.colori);
+    coloriTabs();
+    coloriMetti('col-sx', t.colori.left1);
+    coloriMetti('col-dx', t.colori.right1);
+    coloriMetti('col-ost', t.colori.none1);
+    document.getElementById('col-ost-auto').textContent = '(manuale)';
+    coloriDisegna();
+    coloriMsg('');
+  }
+
+  function coloriMetti(id, hex) {
+    const c = document.getElementById(id);
+    const h = document.getElementById(id + '-hex');
+    if (c) c.value = hex;
+    if (h) h.value = hex;
+  }
+
+  // Dai due (o tre) colori scelti agli otto veri. Il calcolo lo fa il
+  // Python, non una copia qui: la regola e' una sola e sta nel motore.
+  async function coloriRicalcola() {
+    const sx = document.getElementById('col-sx').value;
+    const dx = document.getElementById('col-dx').value;
+    const ost = _colOstManuale ? document.getElementById('col-ost').value : null;
+    const r = await api().colori_anteprima(sx, dx, ost);
+    if (!r || !r.ok) { coloriMsg((r && r.error) || 'colore non valido'); return; }
+    _colColori = r.colori;
+    if (!_colOstManuale) coloriMetti('col-ost', r.colori.none1);
+    coloriDisegna();
+  }
+
+  function coloriDisegna() {
+    // l'anteprima: i colpi come si vedrebbero
+    const a = document.getElementById('col-anteprima');
+    if (a) {
+      const c = _colColori;
+      a.innerHTML =
+        '<div class="col-scena">' +
+        '<span class="col-cue" style="background:' + c.left1 + ';box-shadow:0 6px 0 ' + c.left2 + '">SX</span>' +
+        '<span class="col-cue" style="background:' + c.right1 + ';box-shadow:0 6px 0 ' + c.right2 + '">DX</span>' +
+        '<span class="col-barra" style="background:' + c.none1 + ';box-shadow:0 5px 0 ' + c.none2 + '">OSTACOLO</span>' +
+        '</div>';
+    }
+    // e tutti gli otto, per chi vuole toccarli
+    const t = document.getElementById('col-tutti');
+    if (t && _colStato) {
+      t.innerHTML = _colStato.campi.map(f =>
+        '<label class="col-uno"><span>' + f.nome + '</span>' +
+        '<input type="color" data-k="' + f.chiave + '" value="' + _colColori[f.chiave] + '">' +
+        '<input type="text" data-kh="' + f.chiave + '" value="' + _colColori[f.chiave] + '" maxlength="7" spellcheck="false">' +
+        '</label>').join('');
+    }
+  }
+
+  async function coloriApplica() {
+    const r = await api().colori_applica(_colTav, _colColori);
+    if (!r || !r.ok) { coloriMsg((r && r.error) || 'non applicato'); return; }
+    _colStato = Object.assign({}, _colStato, r);
+    coloriTabs();
+    coloriMsg(r.messaggio + ' — in gioco scegli «' +
+              _colStato.tavolozze[_colTav].nome + '» sotto Glove Color.', true);
+  }
+  window.coloriApplica = coloriApplica;
+
+  async function coloriRipristina(tutte) {
+    const r = await api().colori_ripristina(tutte ? null : _colTav);
+    if (!r || !r.ok) { coloriMsg((r && r.error) || 'non ripristinato'); return; }
+    _colStato = Object.assign({}, _colStato, r);
+    coloriCarica(_colTav);
+    coloriMsg(r.messaggio, true);
+  }
+  window.coloriRipristina = coloriRipristina;
+
+  // ---- i comandi. Delegati, cosi' valgono anche per i campi che vengono
+  // ridisegnati (gli otto colori avanzati).
+  document.addEventListener('input', (e) => {
+    const t = e.target;
+    if (!t || !t.id && !t.dataset) return;
+    // i tre scelti in alto: il selettore e il campo esadecimale si seguono
+    for (const base of ['col-sx', 'col-dx', 'col-ost']) {
+      if (t.id === base) {
+        document.getElementById(base + '-hex').value = t.value.toUpperCase();
+        if (base === 'col-ost') coloriOstManuale(true);
+        coloriRicalcola();
+        return;
+      }
+      if (t.id === base + '-hex') {
+        const v = t.value.trim();
+        if (/^#?[0-9a-fA-F]{6}$/.test(v)) {
+          document.getElementById(base).value = v.startsWith('#') ? v : '#' + v;
+          if (base === 'col-ost') coloriOstManuale(true);
+          coloriRicalcola();
+        }
+        return;
+      }
+    }
+    // gli otto avanzati: toccano direttamente il colore, senza ricalcolo
+    if (t.dataset.k) {
+      _colColori[t.dataset.k] = t.value.toUpperCase();
+      const h = document.querySelector('[data-kh="' + t.dataset.k + '"]');
+      if (h) h.value = t.value.toUpperCase();
+      coloriDisegna();
+    } else if (t.dataset.kh) {
+      const v = t.value.trim();
+      if (/^#?[0-9a-fA-F]{6}$/.test(v)) {
+        const hex = (v.startsWith('#') ? v : '#' + v).toUpperCase();
+        _colColori[t.dataset.kh] = hex;
+        const c = document.querySelector('[data-k="' + t.dataset.kh + '"]');
+        if (c) c.value = hex;
+        coloriDisegna();
+      }
+    }
+  });
+
+  function coloriOstManuale(si) {
+    _colOstManuale = !!si;
+    const e = document.getElementById('col-ost-auto');
+    if (e) e.textContent = si ? '(manuale)' : '(automatico)';
+  }
+
+  document.addEventListener('click', (e) => {
+    const tab = e.target.closest && e.target.closest('.col-tab');
+    if (tab) { coloriCarica(Number(tab.dataset.i)); return; }
+    if (e.target && e.target.id === 'col-ost-reset') {
+      coloriOstManuale(false);
+      coloriRicalcola();
+    }
+  });
+
+  // ---- le due card di destra ----------------------------------------
+  // La card dei colori mostra come sono messi ADESSO: si vede a colpo
+  // d'occhio se sono quelli di fabbrica o i propri, senza aprire niente.
+  async function coloriCardAnteprima() {
+    const box = document.getElementById('side-colori-preview');
+    if (!box) return;
+    const r = await api().colori_stato();
+    if (!r || !r.ok) { box.innerHTML = ''; return; }
+    const t = r.tavolozze[0] || null;
+    if (!t) { box.innerHTML = ''; return; }
+    box.innerHTML =
+      '<i style="background:' + t.colori.left1 + '"></i>' +
+      '<i style="background:' + t.colori.right1 + '"></i>' +
+      '<span class="barra" style="background:' + t.colori.none1 + '"></span>';
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    const pl = document.getElementById('side-playlist-cta');
+    if (pl) pl.onclick = () => { location.href = 'playlist.html'; };
+  });
+  // il DOM c'e' gia' quando questo script gira: si aggancia comunque
+  const _plCta = document.getElementById('side-playlist-cta');
+  if (_plCta) _plCta.onclick = () => { location.href = 'playlist.html'; };
+  if (window.pywebview) coloriCardAnteprima();
+  else window.addEventListener('pywebviewready', coloriCardAnteprima);

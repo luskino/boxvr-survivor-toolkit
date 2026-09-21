@@ -101,9 +101,94 @@
     </div>
   </div>
 
-  <!-- NON nel wireframe: cartella di gioco, pillola patch, versione, tema e
-       il Playlist Manager (che su Figma non e' mai stato disegnato). Tenuti
-       fuori dalla modale e marcati come nota dev, come in Genera/Correggi. -->
+  <!-- Le due card di destra. Non stanno nel wireframe perche' quando e'
+       stato disegnato non esistevano, ma non sono nemmeno roba di servizio:
+       si aprono apposta, quindi vanno dove si guarda e non in una riga di
+       testo piccolo sotto la modale. -->
+  <div class="dash-side" id="side-colori">
+    <div class="side-head">
+      <h3>Colori dei bersagli</h3>
+      <img class="side-icona" src="assets/icons/big_icona_colori.svg" alt="">
+    </div>
+    <p class="side-desc">Scegli il colore dei colpi sinistro e destro. Vale per
+      guantoni, bersagli, ostacoli e l'effetto quando colpisci.</p>
+    <div class="side-anteprima" id="side-colori-preview"></div>
+    <button class="side-cta" onclick="coloriApri()">Cambia i colori ›</button>
+  </div>
+
+  <div class="dash-side" id="side-playlist">
+    <div class="side-head">
+      <h3>Playlist installate</h3>
+      <img class="side-icona" src="assets/icons/big_icona_playlist.svg" alt="">
+    </div>
+    <p class="side-desc">Guarda, rinomina ed elimina le playlist che hai già
+      messo dentro BoxVR.</p>
+    <button class="side-cta" id="side-playlist-cta">Gestisci le playlist ›</button>
+  </div>
+
+  <!-- NON nel wireframe: cartella di gioco, pillola patch, versione, tema.
+       Roba di servizio, e resta in fondo com'era. -->
   <div class="dash-devbar" id="game-dir-bar">Rilevamento cartella di gioco…</div>
   <p class="dash-warning" id="status-warning"></p>
+</div>
+
+<!-- Colori dei bersagli. Si apre dal pulsante nell'hub.
+     All'utente si chiedono DUE colori, non otto: le ombre le deriva il tool
+     con la stessa regola del gioco. Chi vuole toccarle apre "Tutti i colori". -->
+<div class="col-modale" id="col-modale" hidden>
+  <div class="col-box">
+    <div class="col-testa">
+      <h2>Colori dei bersagli</h2>
+      <button class="col-x" onclick="coloriChiudi()" title="Chiudi">✕</button>
+    </div>
+    <!-- Un nodo di testo SOLO: un <b> in mezzo lo spezzerebbe in tre, e il
+         dizionario aggancia i nodi interi. Stesso inciampo gia' avuto col
+         sottotitolo del pannello di tuning. "Glove Color" resta com'e': e' il
+         nome del comando dentro BoxVR, in inglese anche in italiano. -->
+    <p class="col-sub">Il gioco ha due tavolozze, quelle che scegli sotto Glove Color. Le puoi riscrivere tutte e due: i colori valgono per guantoni, bersagli, ostacoli e l'effetto quando colpisci.</p>
+
+    <div class="col-tabs" id="col-tabs"></div>
+
+    <div class="col-scelte">
+      <label class="col-scelta">
+        <span>Colpo sinistro</span>
+        <span class="col-riga">
+          <input type="color" id="col-sx" value="#00A0FF">
+          <input type="text" id="col-sx-hex" maxlength="7" spellcheck="false">
+        </span>
+      </label>
+      <label class="col-scelta">
+        <span>Colpo destro</span>
+        <span class="col-riga">
+          <input type="color" id="col-dx" value="#C700CD">
+          <input type="text" id="col-dx-hex" maxlength="7" spellcheck="false">
+        </span>
+      </label>
+      <label class="col-scelta">
+        <span>Ostacoli
+          <img class="col-info" src="assets/icons/tooltip_info.svg" alt=""
+               title="Squat e schivata non seguono la tavolozza scelta in gioco: il gioco non gliela applica mai, quindi il tool scrive il loro colore a parte. Se cambi tavolozza da BoxVR, quei due restano come li hai messi qui.">
+          <em id="col-ost-auto">(automatico)</em></span>
+        <span class="col-riga">
+          <input type="color" id="col-ost" value="#FF043D">
+          <input type="text" id="col-ost-hex" maxlength="7" spellcheck="false">
+          <button class="col-mini" id="col-ost-reset" title="Torna al colore calcolato">auto</button>
+        </span>
+      </label>
+    </div>
+
+    <div class="col-anteprima" id="col-anteprima"></div>
+
+    <details class="col-avanzate">
+      <summary>Tutti i colori</summary>
+      <div class="col-tutti" id="col-tutti"></div>
+    </details>
+
+    <p class="col-msg" id="col-msg"></p>
+    <div class="col-azioni">
+      <button onclick="coloriRipristina()">Rimetti questa com'era</button>
+      <button onclick="coloriRipristina(true)">Rimetti tutte</button>
+      <button class="primario" onclick="coloriApplica()">Applica al gioco</button>
+    </div>
+  </div>
 </div>

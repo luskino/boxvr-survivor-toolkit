@@ -1372,10 +1372,76 @@ def sidecar_engine():
     return engine
 
 
+def _analisi_con_livelli(analysis, punch_ratio, density=1.0):
+    """L'analisi con i livelli di energia decisi dal cursore.
+
+    Lavora su una COPIA: chi chiama non si ritrova l'analisi cambiata sotto
+    i piedi. I livelli finiscono dentro `_segment` di ogni beat, ed e' da
+    li' che la coreografia legge quanto e' carica ogni fase.
+    """
+    import copy as _copy
+    dati = _copy.deepcopy(analysis)
+    ms, ml = density_to_fractions(density)
+    mappa = classify_segments_for_generation(
+        dati, punch_ratio, max_silence_fraction=ms,
+        max_light_or_silence_fraction=ml)
+    # build_trackdata_json e' cio' che scrive i livelli nei beat: la si usa
+    # per quello, invece di riscrivere qui la stessa logica e rischiare che
+    # le due versioni divergano - che e' esattamente il difetto da cui
+    # nasce questa funzione.
+    build_trackdata_json(dati, mappa, 'anteprima', 'anteprima.wav')
+    return dati
+
+
+def coreografia_del_brano(analysis, marker_times=None, preset=None,
+                          sidecar_mode=None, exclude_obstacles=False,
+                          min_gap_ms=None, punch_ratio=None, density=1.0):
+    """La coreografia di un brano: l'UNICO posto in cui si decide.
+
+    La chiamano sia l'anteprima del tool sia la generazione del file vero,
+    cosi' quello che si vede e quello che si gioca non possono divergere.
+    Prima erano due chiamate gemelle in due file diversi, e bastava
+    aggiungere un argomento da una parte sola per separarle - e' successo
+    col preset scelto dall'utente, che non arrivava mai al file.
+
+    `analysis` deve essere LA STESSA in tutti e due i casi: passare qui
+    quella gia' calcolata, non ricalcolarla.
+    """
+    # l'import sta QUI e non in cima per lo stesso motivo spiegato in
+    # generate_track: boxvr_choreo importa boxvr_generator dal lato opposto,
+    # e a livello di modulo sarebbe un giro di dipendenza
+    import boxvr_choreo as _choreo
+    _engine = sidecar_engine()
+    scelto = preset or _choreo.DEFAULT_PRESET
+    # I livelli del cursore fanno parte della coreografia: applicarli dopo
+    # (come faceva il file) o non applicarli affatto (come faceva
+    # l'anteprima) da' due risultati diversi - 152 colpi contro 182 sul
+    # brano di prova. Qui si applicano sempre, cosi' chi chiama non deve
+    # ricordarsi l'ordine giusto.
+    if punch_ratio is not None:
+        analysis = _analisi_con_livelli(analysis, punch_ratio, density)
+    if marker_times:
+        # correct_imprecision=True (30/08): la correzione a 80ms era gia'
+        # implementata e testata (sidecar sandbox/engine.py,
+        # _snap_marker_to_onset) ma non era mai stata effettivamente accesa
+        # in questa chiamata reale - bug di collegamento trovato analizzando
+        # la richiesta di una "griglia magnetica" piu' ampia: prima di
+        # aggiungerne una nuova, si e' scoperto che quella gia' pronta non
+        # girava mai davvero.
+        return _engine.build_choreography(
+            analysis, marker_times, preset=scelto,
+            mode=sidecar_mode or _engine.MODE_HARMONIZE,
+            exclude_obstacles=exclude_obstacles,
+            correct_imprecision=True,
+            min_gap_s=((min_gap_ms / 1000.0) if min_gap_ms is not None
+                       else _engine.MIN_INPUT_GAP_S))
+    return _choreo.build_move_actions(analysis, preset=scelto)
+
+
 def generate_track(audio_path, output_folder, punch_ratio=0.5, forced_bpm=None, density=1.0,
                     beat_engine='librosa', structural_segments=True, boundary_bars=None,
                     preset=None, marker_times=None, sidecar_mode=None, exclude_obstacles=False,
-                    min_gap_ms=None, log=print):
+                    min_gap_ms=None, analysis=None, log=print):
     """Genera <hash>.trackdata.txt + <hash>.wav + <hash>.wdef.txt in output_folder,
     PIU' la coreografia (serialisedActionList, vedi boxvr_choreo) per lo stesso
     brano - senza questa, il brano generato suonerebbe muto a patch attiva,
@@ -1422,9 +1488,17 @@ def generate_track(audio_path, output_folder, punch_ratio=0.5, forced_bpm=None, 
     # gia' boxvr_generator (in modo altrettanto locale) dal lato opposto
 
     os.makedirs(output_folder, exist_ok=True)
-    analysis = generate_song_analysis(audio_path, forced_bpm=forced_bpm, beat_engine=beat_engine,
-                                       structural_segments=structural_segments,
-                                       boundary_bars=boundary_bars, log=log)
+    # `analysis` gia' pronta: la passa chi l'ha appena mostrata in anteprima,
+    # cosi' il file nasce dagli STESSI numeri che l'utente ha guardato. Senza,
+    # qui si rianalizzava il brano da capo: oggi le due analisi coincidono
+    # (misurato su BACKBONE: beat, onset, segmenti e 294 colpi identici), ma
+    # coincidevano per fortuna, non per costruzione - bastava un parametro
+    # diverso da una parte per separarle.
+    if analysis is None:
+        analysis = generate_song_analysis(audio_path, forced_bpm=forced_bpm,
+                                          beat_engine=beat_engine,
+                                          structural_segments=structural_segments,
+                                          boundary_bars=boundary_bars, log=log)
     max_silence_fraction, max_light_or_silence_fraction = density_to_fractions(density)
     level_map = classify_segments_for_generation(
         analysis, punch_ratio, max_silence_fraction=max_silence_fraction,
@@ -1443,22 +1517,10 @@ def generate_track(audio_path, output_folder, punch_ratio=0.5, forced_bpm=None, 
     with open(os.path.join(output_folder, f"{track_id}.wdef.txt"), 'w', encoding='utf-8') as f:
         json.dump(wdef, f)
 
-    if marker_times:
-        _engine = sidecar_engine()
-        # correct_imprecision=True (30/08): la correzione a 80ms era gia'
-        # implementata e testata (sidecar sandbox/engine.py,
-        # _snap_marker_to_onset) ma non era mai stata effettivamente accesa
-        # in questa chiamata reale - bug di collegamento trovato analizzando
-        # la richiesta di una "griglia magnetica" piu' ampia: prima di
-        # aggiungerne una nuova, si e' scoperto che quella gia' pronta non
-        # girava mai davvero. Corretto qui.
-        move_actions = _engine.build_choreography(
-            analysis, marker_times, preset=preset or _choreo.DEFAULT_PRESET,
-            mode=sidecar_mode or _engine.MODE_HARMONIZE, exclude_obstacles=exclude_obstacles,
-            correct_imprecision=True,
-            min_gap_s=(min_gap_ms / 1000.0) if min_gap_ms is not None else _engine.MIN_INPUT_GAP_S)
-    else:
-        move_actions = _choreo.build_move_actions(analysis, preset=preset or _choreo.DEFAULT_PRESET)
+    move_actions = coreografia_del_brano(
+        analysis, marker_times=marker_times, preset=preset,
+        sidecar_mode=sidecar_mode, exclude_obstacles=exclude_obstacles,
+        min_gap_ms=min_gap_ms, punch_ratio=punch_ratio, density=density)
     action_list = _choreo.serialize_actions(move_actions, track_id, analysis['bpm'],
                                              wav_path.replace('\\', '/'))
     # La coreografia viene salvata ANCHE su disco, accanto al brano, non solo
@@ -1574,7 +1636,11 @@ def generate_songs(items, output_folder, dry_run=False, playlist_name=None,
                                       structural_segments=structural, boundary_bars=boundary_bars,
                                       preset=preset, marker_times=marker_times,
                                       sidecar_mode=sidecar_mode, exclude_obstacles=exclude_obstacles,
-                                      min_gap_ms=min_gap_ms, log=log)
+                                      min_gap_ms=min_gap_ms,
+                                      # l'analisi gia' mostrata in anteprima,
+                                      # se chi chiama ce l'ha: il file nasce
+                                      # dagli stessi numeri, non da un nuovo giro
+                                      analysis=item.get('analysis'), log=log)
                 entries.append({'track_id': res['track_id'],
                                 'duration': res['analysis']['duration'],
                                 'action_list': res['action_list']})

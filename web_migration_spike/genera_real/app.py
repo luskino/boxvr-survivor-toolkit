@@ -136,6 +136,12 @@ _engine_choice = {}  # key -> 'librosa'/'madmom' scelto a mano ("Precisa"/"Veloc
 # griglia di beat automatici disegnata accanto ai marker manuali, solo per
 # confronto visivo - nessun dato nuovo, riusa analysis['beats'].
 _sidecar_markers = {}       # key -> [secondi, ...] marcati a mano
+# key -> la compensazione usata per i marker di QUESTO brano. Si fissa al
+# primo marker e non cambia piu' finche' i marker esistono: due riprese
+# dello stesso brano devono essere compensate allo stesso modo, altrimenti
+# fra loro risultano sfasate (difetto segnalato il 10/09, vedi
+# _bias_del_brano).
+_sidecar_bias_brano = {}
 _sidecar_mode = {}          # key -> 'markers_only'|'harmonize'|'extend', assente = 'harmonize' (default motore)
 _sidecar_exclude = {}       # key -> bool ("solo hit marker", mai Squat/Dodge)
 _sidecar_min_gap_ms = {}    # key -> ms|None, assente = default motore (170ms, MIN_INPUT_GAP_S)
@@ -228,13 +234,59 @@ def _save_sidecar_bias(bias_s, bias_n):
     data = _load_settings()
     data['sidecar_bias_s'] = bias_s
     data['sidecar_bias_n'] = bias_n
+    # Con quale metodo e' stata imparata. Senza questo, una calibrazione
+    # fatta con la finestra stretta di prima sarebbe indistinguibile da una
+    # buona, e non si rifarebbe mai: il contatore e' a fondo scala, quindi
+    # ogni sessione nuova peserebbe 1/200.
+    data['sidecar_bias_v'] = SIDECAR_BIAS_VERSIONE
     os.makedirs(os.path.dirname(p), exist_ok=True)
     with open(p, 'w', encoding='utf-8') as f:
         json.dump(data, f)
 
 
-SIDECAR_BIAS_LEARN_WINDOW_S = 0.15  # STESSO valore di boxvr_fixer_gui.py - non ridefinito a occhio
+# Quanto lontano da un accento vero puo' stare un marker e valere ancora
+# come segnale sulla tendenza di chi batte. Era 0.15, ereditato dalla GUI
+# Tkinter, e troncava la misura: il ritardo di reazione da compensare vale
+# 160-220 ms (misurato l'08/09 su 1874 colpi installati, il 72% in ritardo
+# sul beat), quindi la finestra scartava proprio i marker che portavano
+# l'informazione e teneva la coda fortunata. Il bias appreso era 12,7 ms:
+# l'8% del vero.
+#
+# 0.40 copre il tempo di reazione umano con margine; i tap davvero sbagliati
+# - un marker piazzato a mezzo secondo dal nulla - restano fuori.
+SIDECAR_BIAS_LEARN_WINDOW_S = 0.40
+# La versione della calibrazione. Chi ha un bias imparato con la finestra
+# stretta ha un numero troppo piccolo E il contatore a fondo scala, quindi
+# non si correggerebbe piu' da solo: quelle calibrazioni si buttano.
+SIDECAR_BIAS_VERSIONE = 2
 SIDECAR_BIAS_MAX_N = 200
+
+
+def _bias_del_brano(key):
+    """La compensazione da usare per i marker di questo brano.
+
+    Si fissa alla prima marcatura e resta quella. Il valore "corrente"
+    cambia a ogni fine registrazione (la calibrazione impara), e usarlo
+    volta per volta faceva si' che due riprese dello stesso brano
+    finissero compensate in modo diverso - sfasate fra loro di quanto la
+    calibrazione era cambiata in mezzo.
+    """
+    if key in _sidecar_bias_brano:
+        return _sidecar_bias_brano[key]
+    imp = _load_settings()
+    # Una calibrazione fatta con la finestra stretta (versione < 2) e' una
+    # stima troncata: si riparte da zero invece di applicarla.
+    bias = (imp.get('sidecar_bias_s', 0.0)
+            if imp.get('sidecar_bias_v', 0) >= SIDECAR_BIAS_VERSIONE else 0.0)
+    _sidecar_bias_brano[key] = float(bias)
+    return _sidecar_bias_brano[key]
+
+
+def _dimentica_bias_del_brano(key):
+    """Quando di quel brano non resta nessun marker, la compensazione
+    congelata non ha piu' niente da tenere insieme: il prossimo giro
+    ripartira' da quella corrente."""
+    _sidecar_bias_brano.pop(key, None)
 
 
 def _learn_sidecar_bias(key):
@@ -252,6 +304,7 @@ def _learn_sidecar_bias(key):
     onsets = sorted(analysis.get('onsets') or [])
     if not onsets:
         return
+    bias_congelato = _sidecar_bias_brano.get(key, 0.0)
     deltas = []
     for t in markers:
         i = bisect.bisect_left(onsets, t)
@@ -259,16 +312,28 @@ def _learn_sidecar_bias(key):
         if not candidates:
             continue
         nearest = min(candidates, key=lambda o: abs(o - t))
-        delta = t - nearest
+        # Il marker salvato ha gia' la compensazione sottratta: per misurare
+        # la TENDENZA di chi marca bisogna rimetterla. Senza, lo scarto di
+        # una calibrazione giusta risultava zero e la media pesata tirava la
+        # compensazione verso lo zero, annullandola col tempo.
+        delta = (t + bias_congelato) - nearest
         if abs(delta) <= SIDECAR_BIAS_LEARN_WINDOW_S:
             deltas.append(delta)
     if not deltas:
         return
-    session_bias = sum(deltas) / len(deltas)
+    # MEDIANA, non media: con la finestra larga a 400 ms un tap fuori
+    # tempo sposterebbe la media, mentre la mediana non se ne accorge. E'
+    # cio' che permette di allargare la finestra senza pagarne il prezzo.
+    deltas.sort()
+    session_bias = deltas[len(deltas) // 2]
     session_n = len(deltas)
     data = _load_settings()
-    prev_bias = data.get('sidecar_bias_s', 0.0)
-    prev_n = data.get('sidecar_bias_n', 0)
+    # una calibrazione fatta con la finestra vecchia non si fonde: si butta
+    if data.get('sidecar_bias_v', 0) < SIDECAR_BIAS_VERSIONE:
+        prev_bias, prev_n = 0.0, 0
+    else:
+        prev_bias = data.get('sidecar_bias_s', 0.0)
+        prev_n = data.get('sidecar_bias_n', 0)
     total_n = min(prev_n + session_n, SIDECAR_BIAS_MAX_N)
     if prev_n <= 0:
         new_bias = session_bias
@@ -480,6 +545,19 @@ def _scarta_anteprima(key=None):
         _anteprima_choreo.pop(key, None)
 
 
+def _preset_scelto(key):
+    """Il preset di intensita' che l'utente ha scelto per questo brano.
+
+    Era gia' calcolato per l'ETICHETTA della riga
+    (`_preset_from_ratio_pct`), ma non lo usava nessuno per costruire la
+    coreografia: l'anteprima teneva DEFAULT_PRESET fisso e l'elenco passato
+    alla generazione non conteneva affatto la chiave `preset`. Il cursore
+    cambiava solo `punch_ratio`, cioe' i livelli del trackdata, e non la
+    coreografia - mentre l'interfaccia diceva "Intenso".
+    """
+    return _preset_from_ratio_pct(_get_ratio_pct(key))
+
+
 def _actionlist_anteprima(key, calcola_analisi=False):
     """La coreografia del brano, costruita ora se serve.
 
@@ -514,16 +592,21 @@ def _actionlist_anteprima(key, calcola_analisi=False):
 
     analysis = _analysis_cache[key]['analysis']
     marker_times = list(_sidecar_markers.get(key) or ())
-    if marker_times:
-        motore = gen.sidecar_engine()
-        azioni = motore.build_choreography(
-            analysis, marker_times, preset=_choreo.DEFAULT_PRESET,
-            mode=_sidecar_mode.get(key) or motore.MODE_HARMONIZE,
-            exclude_obstacles=bool(_sidecar_exclude.get(key, False)),
-            correct_imprecision=True,
-            min_gap_s=((_sidecar_min_gap_ms.get(key) or 170) / 1000.0))
-    else:
-        azioni = _choreo.build_move_actions(analysis, preset=_choreo.DEFAULT_PRESET)
+    # UNA sola funzione, la stessa che usa la generazione del file vero
+    # (gen.coreografia_del_brano): l'anteprima non ricostruisce piu' la
+    # logica per conto suo. Prima erano due chiamate gemelle da tenere in
+    # sincrono a mano, e non lo erano - il preset scelto non arrivava, e il
+    # ripiego del gap era 170 scritto qui contro la manopola di la'.
+    azioni = gen.coreografia_del_brano(
+        analysis, marker_times=marker_times,
+        preset=_preset_scelto(key),
+        sidecar_mode=_sidecar_mode.get(key),
+        exclude_obstacles=bool(_sidecar_exclude.get(key, False)),
+        min_gap_ms=_sidecar_min_gap_ms.get(key),
+        # il cursore decide i livelli di energia, e i livelli decidono la
+        # coreografia: senza, l'anteprima mostrava un brano non livellato
+        # mentre il file ne conteneva uno livellato - 152 colpi contro 182
+        punch_ratio=max(0.0, min(1.0, _get_ratio_pct(key) / 100.0)))
 
     # Il file servito conserva l'ESTENSIONE ORIGINALE (_aggiungi_audio copia
     # "nome.mp3" come "nome.mp3"): forzare ".wav" qui produceva un percorso
@@ -815,6 +898,10 @@ class Api:
         global _sidecar_recording_key
         cutoff = max(0.0, float(position_s))
         _sidecar_markers[key] = [t for t in (_sidecar_markers.get(key) or []) if t < cutoff]
+        # se non e' rimasto niente, la compensazione congelata non tiene
+        # insieme piu' nulla e si riparte da quella corrente
+        if not _sidecar_markers[key]:
+            _dimentica_bias_del_brano(key)
         _sidecar_recording_key = key
         return self.get_sidecar_state(key)
 
@@ -841,7 +928,11 @@ class Api:
         _scarta_anteprima()   # i marker cambiano la coreografia
         if _sidecar_recording_key != key:
             return {'ok': False, 'error': 'Registrazione non attiva per questo brano.'}
-        bias = _load_settings().get('sidecar_bias_s', 0.0)
+        # La compensazione e' quella CONGELATA sul brano, non quella
+        # corrente: vedi _bias_del_brano. Prendendo la corrente, una
+        # seconda ripresa dopo uno stop usava un valore diverso dalla
+        # prima e i due gruppi risultavano sfasati fra loro.
+        bias = _bias_del_brano(key)
         t = max(0.0, float(raw_position_s) - bias)
         _sidecar_markers.setdefault(key, []).append(t)
         return {'ok': True, **self.get_sidecar_state(key)}
@@ -851,6 +942,7 @@ class Api:
         _scarta_anteprima()   # i marker cambiano la coreografia
         global _sidecar_recording_key
         _sidecar_markers[key] = []
+        _dimentica_bias_del_brano(key)
         if _sidecar_recording_key == key:
             _sidecar_recording_key = None
         return self.get_sidecar_state(key)
@@ -862,6 +954,7 @@ class Api:
         _scarta_anteprima()   # i marker cambiano la coreografia
         global _sidecar_recording_key
         _sidecar_markers[key] = []
+        _dimentica_bias_del_brano(key)
         _sidecar_mode.pop(key, None)
         _sidecar_exclude.pop(key, None)
         _sidecar_min_gap_ms.pop(key, None)
@@ -1159,6 +1252,11 @@ class Api:
             items.append({
                 'audio_path': _song_paths[key],
                 'ratio': max(0.0, min(1.0, _get_ratio_pct(key) / 100.0)),
+                # il preset scelto e l'analisi GIA' calcolata: sono i due
+                # ingredienti che mancavano perche' il file nascesse dagli
+                # stessi numeri dell'anteprima
+                'preset': _preset_scelto(key),
+                'analysis': analysis,
                 'forced_bpm': _forced_bpm.get(key),
                 'beat_engine': result['engine_used'],
                 'boundary_bars': analysis.get('seg_boundary_bars'),

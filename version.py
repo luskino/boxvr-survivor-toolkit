@@ -48,7 +48,7 @@ VERSION = "1.29.2"
 # versioni mai uscite. Chi legge il changelog trovava cinque voci per quello
 # che dal suo lato e' un cambiamento solo, e i numeri mancanti fra due
 # release sembravano versioni ritirate.
-VERSION_WEB = "1.2.0"
+VERSION_WEB = "1.3.0"
 
 # Il contatore interno: avanza a OGNI ricostruzione, si azzera quando si
 # pubblica. Serve alla ragione pratica per cui il numero finiva nel nome del

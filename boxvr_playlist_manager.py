@@ -19,17 +19,20 @@ Tool separato (non integrato nella GUI principale) per vedere, rinominare,
 riordinare/rimuovere brani e cancellare le `.workoutplaylist.txt` gia'
 installate — l'alternativa a modificarle a mano con un editor di testo.
 
-Ambito deciso esplicitamente il 30/08/2026 notte ("Gestione base"): SOLO
-operazioni sulla struttura della playlist (nome, ordine, presenza dei
-brani). Non unione playlist, non rilevamento duplicati fra playlist diverse
-— rimandato a una eventuale "gestione avanzata" futura, non ambito di
-questo modulo.
+Ambito deciso il 30/08/2026 notte ("Gestione base"): operazioni sulla
+struttura della playlist (nome, ordine, presenza dei brani).
+
+Allargato il 09/09/2026 su richiesta: un brano si puo' anche **copiare o
+spostare in un'altra playlist**. Non e' l'unione di due playlist, e' il
+singolo brano che cambia casa portandosi dietro la propria coreografia.
+Resta fuori il rilevamento dei duplicati fra playlist diverse.
 
 Come `boxvr_install.py`, la logica qui non sa nulla di interfaccia: decide,
 non chiede. Le conferme restano a chi chiama (la GUI). Riusa `boxvr_dirs`/
 `track_display_name`/`track_duration` da `boxvr_install.py` invece di
 duplicare i percorsi o lo schema del file per la terza volta nel progetto.
 """
+import copy
 import json
 import os
 import shutil
@@ -76,7 +79,43 @@ def load_playlist(path):
         return None
 
 
-def save_playlist(path, data):
+BACKUP_DIRNAME = '_playlist_backup'
+
+
+def backup_playlist(path, backup_dir=None):
+    """Mette da parte la versione attuale del file prima di riscriverlo.
+
+    Serviva gia' e non c'era: l'interfaccia diceva "backup creato prima
+    della scrittura" mentre `save_playlist` sovrascriveva e basta. Trovato
+    il 09/09/2026 mentre si aggiungeva lo spostamento fra playlist, che di
+    file ne scrive due.
+
+    Una copia sola per playlist, sovrascritta a ogni salvataggio: tiene
+    l'ultima versione buona senza far crescere la cartella all'infinito.
+    Sta in una sottocartella, non accanto al file, per non lasciare in
+    mezzo alle playlist del gioco roba che non e' una playlist.
+
+    Ritorna il percorso della copia, o None se non c'era niente da copiare.
+    """
+    if not os.path.isfile(path):
+        return None
+    backup_dir = backup_dir or os.path.join(os.path.dirname(path),
+                                            BACKUP_DIRNAME)
+    os.makedirs(backup_dir, exist_ok=True)
+    dest = os.path.join(backup_dir, os.path.basename(path) + '.bak')
+    shutil.copy2(path, dest)
+    return dest
+
+
+def save_playlist(path, data, backup=True):
+    """Salva, tenendo da parte la versione precedente.
+
+    `backup=False` esiste per chi scrive un file nuovo o sta gia'
+    gestendo le copie per conto suo - non per saltare la rete di
+    sicurezza quando si tocca la libreria vera.
+    """
+    if backup:
+        backup_playlist(path)
     with open(path, 'w', encoding='utf-8') as f:
         json.dump(data, f)
 
@@ -94,6 +133,66 @@ def songs_with_names(data, trackdata_dir=None):
             'display_name': install.track_display_name(trackdata_dir, tid),
             'duration': install.track_duration(trackdata_dir, tid),
         })
+    return out
+
+
+def track_facts(track_id, trackdata_dir=None):
+    """BPM e quanta parte del brano e' fatta di colpi.
+
+    Sono i due numeri che il wireframe mostra su ogni riga. Escono tutti e
+    due dal trackdata installato: il BPM e' scritto, la percentuale si
+    calcola sul TEMPO coperto dai segmenti di livello "pugni" e "misto" -
+    la stessa contabilita' di `playlist_phase_mix`, ristretta a un brano.
+
+    Se il trackdata non si legge si torna `analizzabile=False` invece di un
+    numero inventato: nell'interfaccia diventa "analisi non riuscita", che e'
+    la verita', mentre uno zero direbbe "brano senza colpi".
+    """
+    trackdata_dir = trackdata_dir or install.boxvr_dirs()[0]
+    vuoto = {'bpm': None, 'punch_pct': None, 'analizzabile': False,
+             'title': '', 'artist': ''}
+    if not track_id:
+        return vuoto
+    percorso = os.path.join(trackdata_dir, track_id + '.trackdata.txt')
+    try:
+        with open(percorso, encoding='utf-8-sig') as f:
+            outer = json.load(f)
+    except (OSError, ValueError):
+        return vuoto
+    # titolo e artista separati: `track_display_name` li incolla insieme con
+    # un trattino, ma il wireframe li mette in due colonne diverse
+    vuoto = dict(vuoto, title=outer.get('originalTrackName') or '',
+                 artist=outer.get('originalArtist') or '')
+    try:
+        inner = json.loads(outer['beatStrucureJSON'])
+        segmenti = inner['_segmentList']['_segments']
+    except (ValueError, KeyError, TypeError):
+        return vuoto
+
+    coperto = colpi = 0.0
+    for seg in segmenti:
+        lung = float(seg.get('_length') or 0.0)
+        if lung <= 0:
+            continue
+        coperto += lung
+        if LIVELLI.get(seg.get('_energyLevel')) in ('pugni', 'misto'):
+            colpi += lung
+    durata = float(outer.get('duration') or 0.0) or coperto
+    return dict(vuoto, **{
+        'bpm': outer.get('bpm'),
+        # sul totale del brano, non sul coperto: i buchi senza segmenti sono
+        # tempo in cui non arriva niente, e vanno pesati come tali
+        'punch_pct': round(colpi / durata * 100) if durata > 0 else None,
+        'analizzabile': True,
+    })
+
+
+def songs_with_facts(data, trackdata_dir=None):
+    """Come `songs_with_names`, piu' BPM e percentuale di colpi per riga."""
+    trackdata_dir = trackdata_dir or install.boxvr_dirs()[0]
+    out = songs_with_names(data, trackdata_dir)
+    for riga in out:
+        riga.update(track_facts(riga['track_id'], trackdata_dir))
     return out
 
 
@@ -120,6 +219,109 @@ def remove_song(data, index):
         raise IndexError(f"index {index} fuori range (0-{len(songs) - 1})")
     del songs[index]
     return data
+
+
+def _indici_validi(canzoni, indici):
+    """Gli indici, ripuliti: interi, senza doppioni, in ordine, dentro range.
+
+    Si controlla TUTTO prima di scrivere qualsiasi cosa. Se il quinto di sei
+    indici fosse sbagliato, accorgersene a meta' lavoro vorrebbe dire una
+    playlist scritta a meta'.
+    """
+    puliti = sorted({int(i) for i in indici})
+    if not puliti:
+        raise ValueError('nessun brano selezionato')
+    for i in puliti:
+        if not (0 <= i < len(canzoni)):
+            raise IndexError('index %d fuori range (0-%d)'
+                             % (i, len(canzoni) - 1))
+    return puliti
+
+
+def copy_songs_to_playlist(src_path, indices, dst_path, trackdata_dir=None,
+                           position=None):
+    """Copia piu' brani in un'altra playlist, in un colpo solo.
+
+    Un solo salvataggio della destinazione invece di uno per brano: meno
+    scritture sulla libreria vera, e soprattutto o si copiano tutti o
+    nessuno.
+    """
+    src, dst = _leggi_coppia(src_path, dst_path)
+    canzoni = src.get('songs') or []
+    indici = _indici_validi(canzoni, indices)
+    arrivo = dst.setdefault('songs', [])
+    blocco = [copy.deepcopy(canzoni[i]) for i in indici]
+    if position is None or not (0 <= position <= len(arrivo)):
+        arrivo.extend(blocco)
+    else:
+        arrivo[position:position] = blocco
+    recompute_duration(dst, trackdata_dir)
+    save_playlist(dst_path, dst)
+    return src, dst
+
+
+def move_songs_to_playlist(src_path, indices, dst_path, trackdata_dir=None,
+                           position=None):
+    """Sposta piu' brani in un'altra playlist.
+
+    Prima la destinazione, poi la sorgente - stessa ragione della versione a
+    un brano solo. Dalla sorgente si toglie dal fondo verso l'inizio:
+    togliendo dall'inizio, ogni cancellazione sposterebbe indietro gli indici
+    ancora da togliere e si finirebbe per cancellare il brano sbagliato.
+    """
+    src, dst = copy_songs_to_playlist(src_path, indices, dst_path,
+                                      trackdata_dir, position)
+    canzoni = src.get('songs') or []
+    for i in sorted({int(x) for x in indices}, reverse=True):
+        del canzoni[i]
+    recompute_duration(src, trackdata_dir)
+    save_playlist(src_path, src)
+    return src, dst
+
+
+def _leggi_coppia(src_path, dst_path):
+    if os.path.abspath(src_path) == os.path.abspath(dst_path):
+        raise ValueError('La playlist di partenza e quella di arrivo sono '
+                         'la stessa.')
+    src = load_playlist(src_path)
+    if src is None:
+        raise ValueError('Playlist di partenza non leggibile: %s' % src_path)
+    dst = load_playlist(dst_path)
+    if dst is None:
+        raise ValueError('Playlist di arrivo non leggibile: %s' % dst_path)
+    return src, dst
+
+
+def copy_song_to_playlist(src_path, index, dst_path, trackdata_dir=None,
+                          position=None):
+    """Copia un brano in un'altra playlist, lasciandolo anche dov'era.
+
+    Il brano e' autosufficiente: `trackDataName` piu' la sua
+    `serialisedActionList`, cioe' la coreografia. Portarlo altrove vuol dire
+    portare quel blocco intero, cosi' la coreografia scritta per quel brano
+    lo segue invece di essere ricalcolata.
+
+    `position` = dove infilarlo nella destinazione; None vuol dire in fondo.
+    Ritorna (dati_sorgente, dati_destinazione).
+    """
+    return copy_songs_to_playlist(src_path, [index], dst_path,
+                                  trackdata_dir, position)
+
+
+def move_song_to_playlist(src_path, index, dst_path, trackdata_dir=None,
+                          position=None):
+    """Sposta un brano da una playlist a un'altra.
+
+    L'ORDINE DELLE SCRITTURE NON E' CASUALE. Prima si scrive la
+    destinazione, poi si toglie dalla sorgente. Se qualcosa va storto fra i
+    due passaggi il brano risulta in tutte e due le playlist - una seccatura
+    che si vede e si ripara - invece che in nessuna delle due, che sarebbe
+    la perdita silenziosa di una coreografia.
+
+    Ritorna (dati_sorgente, dati_destinazione).
+    """
+    return move_songs_to_playlist(src_path, [index], dst_path,
+                                  trackdata_dir, position)
 
 
 def recompute_duration(data, trackdata_dir=None):

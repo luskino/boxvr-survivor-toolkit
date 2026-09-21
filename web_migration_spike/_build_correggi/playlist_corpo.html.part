@@ -1,69 +1,112 @@
-
   <div class="section-title playlist">
-    <span class="icon"><img src="assets/icons/big_icona_correggi.svg" alt="" width="45" height="45"></span>
-    <h2>Gestione playlist installate</h2>
+    <span class="icon"><img src="assets/icons/big_icona_playlist.svg" alt="" width="45" height="45"></span>
+    <h2>Le tue playlist</h2>
   </div>
-  <!-- Questa pagina NON ha un wireframe Figma (il Playlist Manager non e'
-       mai stato disegnato): la struttura e' un'IPOTESI costruita con gli
-       stessi componenti e le stesse coordinate delle altre pagine, cosi'
-       resta coerente e sara' facile allinearla se un giorno il wireframe
-       arrivera'. Griglia riusata da Correggi:
-         card in alto     (44,338)  1360x289  -> playlist selezionata
-         pannello destro (1431,338) 440x693   -> elenco delle playlist
-         card in basso    (43,686)  1360x345  -> brani della playlist -->
+  <!-- WIREFRAME: "Playlist management", frame 118:12011 (scuro) e 117:11810
+       (chiaro), 1920x1080. Fino al 09/09/2026 questa era l'unica pagina senza
+       disegno e la struttura era un'ipotesi; adesso le coordinate qui sotto
+       sono TRASCRITTE dal Figma, non inventate:
+
+         intestazione pagina        (40,96)
+         card playlist selezionata  (40,250)   1376x269
+         elenco playlist            (1440,250)  440x269
+         barra strumenti brani      (40,543)   1840x48
+         tabella brani              (40,603)   1326x446
+         pannello operazioni        (1405,603)  471x446 -->
   <p class="section-desc">
-    Qui vedi le playlist gia' installate nella libreria di BoxVR e puoi rimetterle in ordine, togliere un brano,
-    rinominarle o eliminarle. Le modifiche sono scritte davvero sui file della libreria, con un backup automatico
-    prima di ogni scrittura.
-    <b>Tieni presente: agisce sulle playlist installate, non sui brani — per generare nuovi workout serve Genera.</b>
-  </p>
-  <p class="not-wired-note nota-dev" style="margin:4px 0 0; max-width:1301px">
-    (nota dev, non esiste un wireframe per questa pagina) Riusa <code>boxvr_playlist_manager</code>, lo stesso
-    modulo dell'exe gia' distribuito - nessuna riscrittura della logica.
+    Visualizza i brani, modifica l'ordine e organizza ogni workout. Seleziona uno o più brani per copiarli o
+    spostarli in un'altra playlist in modo sicuro.
   </p>
 
   <div class="genera-layout">
-    <aside class="song-panel" id="song-panel">
-      <div class="song-panel-header">
-        <span class="song-count" id="pl-count">caricamento…</span>
-        <button class="btn-clear" onclick="apriBackup()">Backup 🗂</button>
+
+    <!-- ============ card della playlist selezionata ============ -->
+    <div class="pl-overview" id="pl-overview">
+      <span class="pl-eyebrow">PLAYLIST SELEZIONATA</span>
+      <h3 class="pl-nome" id="pl-nome">Seleziona una playlist…</h3>
+      <p class="pl-meta" id="pl-meta">—</p>
+
+      <span class="pl-cap-label">Capacità playlist</span>
+      <span class="pl-cap-value" id="pl-cap-value">—</span>
+      <div class="pl-cap-track"><div class="pl-cap-fill" id="pl-cap-fill"></div></div>
+      <span class="pl-cap-hint">Trascina i brani per riordinarli oppure usa Copia e Sposta.</span>
+
+      <div class="pl-fact pl-fact-1">
+        <span class="pl-dot"></span><span id="pl-stato">—</span>
       </div>
-      <div class="song-list" id="playlist-list"></div>
+      <div class="pl-fact pl-fact-2">
+        <span class="pl-clock" aria-hidden="true"></span><span id="pl-durata-tot">—</span>
+      </div>
+
+      <!-- Il nome si modifica qui: il wireframe non disegna la rinomina, ma
+           toglierla sarebbe togliere una funzione che c'era. Sta nella
+           fascia libera a destra della card, dove il disegno non mette
+           niente. -->
+      <div class="pl-rinomina">
+        <input class="text-input" id="pl-name-input" aria-label="Nome playlist" placeholder="Nome playlist">
+        <button class="btn-secondary" onclick="rinominaPlaylist()">Rinomina</button>
+        <button class="btn-pericolo" onclick="eliminaPlaylist()">Elimina playlist</button>
+      </div>
+    </div>
+
+    <!-- ============ elenco di tutte le playlist ============ -->
+    <aside class="pl-nav" id="song-panel">
+      <h3 class="pl-nav-title">Tutte le playlist</h3>
+      <span class="pl-nav-count" id="pl-count">caricamento…</span>
+      <button class="pl-nav-backup" onclick="apriBackup()" title="Apri la cartella dei backup">Backup 🗂</button>
+      <div class="pl-nav-list" id="playlist-list"></div>
       <div class="song-panel-empty" id="song-panel-empty">
         <img src="assets/icons/empty_folder.svg" alt="" width="60" height="60">
         <p>Nessuna playlist installata nella libreria di BoxVR.</p>
       </div>
     </aside>
 
-    <main>
-      <h3 class="block-title">Playlist selezionata</h3>
-      <div class="preview-card pl-card">
-        <div class="pv-title">
-          <span class="idx" id="pl-idx">—</span>
-          <span class="artist" id="pl-brani">—</span>
-          <span class="pv-name" id="pl-nome">Seleziona una playlist…</span>
-        </div>
-        <div class="pl-durata" id="pl-durata">—</div>
-        <div class="pl-azioni">
-          <input class="text-input pl-nome-input" id="pl-name-input" aria-label="Nome playlist" placeholder="Nome playlist">
-          <button class="btn-secondary" onclick="rinominaPlaylist()">Rinomina</button>
-          <button class="btn-pericolo" onclick="eliminaPlaylist()">Elimina playlist</button>
-        </div>
-        <!-- striscia dei brani: stessa mini-struttura dell'anteprima, ma qui
-             ogni banda e' un brano, larga quanto la sua durata -->
-        <div class="mini-structure-label">Composizione della playlist <span id="pl-mix-legenda"></span></div>
-        <div class="mini-structure" id="pl-strip"></div>
-        <audio id="pl-audio" preload="none"></audio>
+    <!-- ============ barra strumenti dei brani ============
+         Un blocco solo, come il frame "Toolbar" (1840x48) del wireframe.
+         Tenerli quattro elementi sciolti funzionava a schermo largo, ma
+         nella disposizione impilata (finestra sotto i 1440) non si sarebbero
+         potuti spostare insieme. -->
+    <div class="pl-toolbar">
+      <h3 class="pl-tracks-title">Brani della playlist</h3>
+      <span class="pl-tracks-sub" id="pl-tracks-sub">—</span>
+      <div class="pl-search">
+        <span class="pl-search-icon" aria-hidden="true"></span>
+        <input class="text-input" id="pl-cerca" placeholder="Cerca nei brani" aria-label="Cerca nei brani"
+               oninput="filtraBrani(this.value)">
       </div>
-    </main>
-
-    <h3 class="block-title toolkit-title">Brani della playlist</h3>
-    <div class="toolkit-card pl-toolkit">
-      <p class="tk-stats" id="pl-stats">
-        <span>Brani: <b id="pl-n">0</b></span>
-        <span>Durata totale: <b id="pl-tot">—</b></span>
-      </p>
-      <div class="pl-songs" id="pl-songs"></div>
-      <p class="pl-nota not-wired-note" id="pl-nota"></p>
+      <select class="text-input pl-ordina" id="pl-ordina" aria-label="Ordina i brani" onchange="ordinaBrani(this.value)">
+        <option value="posizione">Ordina: posizione</option>
+        <option value="nome">Ordina: nome</option>
+        <option value="durata">Ordina: durata</option>
+        <option value="bpm">Ordina: BPM</option>
+      </select>
     </div>
+
+    <!-- ============ tabella dei brani ============ -->
+    <div class="pl-table" id="pl-table">
+      <div class="pl-thead">
+        <input type="checkbox" id="pl-tutti" aria-label="Seleziona tutti" onchange="selezionaTutti(this.checked)">
+        <span class="pl-th-brano">BRANO</span>
+        <span class="pl-th-dur">DURATA</span>
+      </div>
+      <div class="pl-songs" id="pl-songs"></div>
+    </div>
+
+    <!-- ============ pannello operazioni ============ -->
+    <div class="pl-ops" id="pl-ops">
+      <div class="pl-ops-bar">
+        <span class="pl-ops-count" id="pl-sel-count">Nessun brano selezionato</span>
+        <button class="pl-ops-clear" onclick="selezionaTutti(false)">Deseleziona</button>
+      </div>
+      <div class="pl-ops-toggle" role="group" aria-label="Copia o sposta">
+        <button id="pl-modo-copia" class="attivo" onclick="scegliModo('copia')">COPIA</button>
+        <button id="pl-modo-sposta" onclick="scegliModo('sposta')">SPOSTA</button>
+      </div>
+      <span class="pl-ops-hint">Seleziona una playlist</span>
+      <div class="pl-ops-dest" id="pl-dest"></div>
+      <button class="pl-ops-conferma" id="pl-conferma" onclick="confermaOperazione()">Conferma ›</button>
+    </div>
+
+    <p class="pl-nota not-wired-note" id="pl-nota"></p>
+    <audio id="pl-audio" preload="none"></audio>
   </div>

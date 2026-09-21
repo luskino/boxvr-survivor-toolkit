@@ -23,11 +23,19 @@ lavora SEMPRE sulla libreria live vera (`boxvr_install.boxvr_dirs()`) -
 non ha senso un "brano di test" per la gestione playlist, dato che il suo
 intero scopo e' modificare le playlist gia' installate.
 
-Nessuna pagina Figma esiste per questo strumento (mai stato progettato
-li' - e' nato direttamente come tool Tkinter separato il 30/08). Pagina
-qui deliberatamente MINIMALE/UTILITARIA (lista, riordino, rinomina,
-elimina-con-backup), non un design nuovo - la rifinitura visiva resta un
-passo separato, da fare quando ha senso farlo, non improvvisata ora.
+IL WIREFRAME ORA ESISTE (09/09/2026). Per mesi questa pagina e' stata
+l'unica senza un disegno, e la sua struttura era un'ipotesi costruita coi
+componenti delle altre. I due frame Figma "Playlist management"
+(118:12011 chiaro/scuro, 117:11810) l'hanno sostituita: selezione multipla
+con caselle, pannello operazioni con COPIA/SPOSTA e destinazioni a
+scelta singola, barra della durata, ricerca e ordinamento.
+
+I numeri che il wireframe mostra su ogni riga escono tutti da dati veri -
+BPM e percentuale di colpi dal trackdata installato (`pm.track_facts`).
+L'unica CONVENZIONE del tool e' la fascia della barra (`_fascia`): BoxVR
+non ha una capienza, quindi la barra dice quanto e' lunga la sessione, e le
+soglie sono scritte qui sotto invece di essere spacciate per un dato del
+gioco.
 
 Sicurezza: le operazioni di SCRITTURA (rinomina/riordino/rimozione brano/
 eliminazione) sono le STESSE identiche funzioni gia' spedite nell'exe
@@ -133,16 +141,56 @@ class Api:
         if data is None:
             return {'ok': False, 'error': 'File non leggibile o corrotto.'}
         defn = data.get('definition') or {}
+        durata = defn.get('duration', 0.0)
         return {
             'ok': True, 'path': path,
             'workout_name': defn.get('workoutName', ''),
-            'duration': defn.get('duration', 0.0),
-            'songs': pm.songs_with_names(data),
+            'duration': durata,
+            'songs': pm.songs_with_facts(data),
             # composizione delle fasi, pesata sul tempo: serve alla striscia
             # al centro della pagina per dire com'e' fatta la playlist senza
             # doverla aprire brano per brano
             'phase_mix': pm.playlist_phase_mix(data),
+            'modificata': self._quando(path),
+            'fascia': self._fascia(durata),
         }
+
+    @staticmethod
+    def _quando(path):
+        """Quando e' stata toccata l'ultima volta, detto come lo direbbe uno.
+
+        Il wireframe scrive "ultima modifica oggi": e' l'ora del file, non un
+        dato che teniamo noi da qualche parte.
+        """
+        import datetime
+        try:
+            quando = datetime.datetime.fromtimestamp(os.path.getmtime(path))
+        except OSError:
+            return ''
+        giorni = (datetime.date.today() - quando.date()).days
+        if giorni <= 0:
+            return 'oggi'
+        if giorni == 1:
+            return 'ieri'
+        if giorni < 30:
+            return '%d giorni fa' % giorni
+        return quando.strftime('%d/%m/%Y')
+
+    # Le soglie della barra: quanto e' lunga la sessione, non quanto e' piena
+    # una capienza (BoxVR non ne ha una). Sono una CONVENZIONE del tool,
+    # scritta qui per non farla sembrare un dato del gioco: sotto il quarto
+    # d'ora e' un riscaldamento, fino a quaranta minuti una sessione normale,
+    # oltre e' lunga. Il pieno della barra e' un'ora.
+    PIENA = 60 * 60.0
+    FASCE = ((15 * 60, 'Sessione breve'), (40 * 60, 'Esercizio moderato'),
+             (float('inf'), 'Sessione lunga'))
+
+    @classmethod
+    def _fascia(cls, durata):
+        durata = float(durata or 0.0)
+        nome = next(n for soglia, n in cls.FASCE if durata < soglia)
+        return {'nome': nome,
+                'percento': max(0, min(100, round(durata / cls.PIENA * 100)))}
 
     def get_track_audio(self, track_id):
         """Prepara il .wav di UN brano per l'ascolto e ne ritorna il nome da
@@ -180,7 +228,7 @@ class Api:
         except IndexError as e:
             return {'ok': False, 'error': str(e)}
         pm.save_playlist(path, data)
-        return {'ok': True, 'songs': pm.songs_with_names(data)}
+        return {'ok': True, 'songs': pm.songs_with_facts(data)}
 
     def remove_song(self, path, index):
         """Rimuove un brano dalla playlist e salva per davvero - la
@@ -197,7 +245,55 @@ class Api:
         pm.recompute_duration(data)
         pm.save_playlist(path, data)
         defn = data.get('definition') or {}
-        return {'ok': True, 'songs': pm.songs_with_names(data), 'duration': defn.get('duration', 0.0)}
+        return {'ok': True, 'songs': pm.songs_with_facts(data), 'duration': defn.get('duration', 0.0)}
+
+    def copy_song_to_playlist(self, path, index, dest_path):
+        """Copia un brano in un'altra playlist, lasciandolo anche dov'era.
+
+        Il brano si porta dietro la propria `serialisedActionList`: la
+        coreografia scritta per lui lo segue, non viene ricalcolata.
+        """
+        return self._fra_playlist(pm.copy_song_to_playlist, path, index,
+                                  dest_path)
+
+    def move_song_to_playlist(self, path, index, dest_path):
+        """Sposta un brano in un'altra playlist.
+
+        `pm.move_song_to_playlist` scrive prima la destinazione e poi la
+        sorgente: se si rompe in mezzo il brano resta in tutte e due, mai in
+        nessuna delle due.
+        """
+        return self._fra_playlist(pm.move_song_to_playlist, path, index,
+                                  dest_path)
+
+    def copy_songs_to_playlist(self, path, indices, dest_path):
+        """Copia piu' brani insieme - e' il modo normale nella pagina nuova,
+        dove si selezionano con le caselle e si conferma una volta sola."""
+        return self._fra_playlist(pm.copy_songs_to_playlist, path, indices,
+                                  dest_path)
+
+    def move_songs_to_playlist(self, path, indices, dest_path):
+        """Sposta piu' brani insieme. O si spostano tutti o nessuno."""
+        return self._fra_playlist(pm.move_songs_to_playlist, path, indices,
+                                  dest_path)
+
+    @staticmethod
+    def _fra_playlist(operazione, path, index, dest_path):
+        """La parte uguale fra copia e spostamento: gli errori previsti
+        tornano come messaggio, non come eccezione che chiude la pagina."""
+        try:
+            src, dst = operazione(path, index, dest_path)
+        except (IndexError, ValueError) as e:
+            return {'ok': False, 'error': str(e)}
+        except OSError as e:
+            return {'ok': False, 'error': 'Scrittura non riuscita: %s' % e}
+        return {
+            'ok': True,
+            'songs': pm.songs_with_facts(src),
+            'duration': (src.get('definition') or {}).get('duration', 0.0),
+            'dest_name': (dst.get('definition') or {}).get('workoutName', ''),
+            'dest_songs': len(dst.get('songs') or []),
+        }
 
     def rename_playlist(self, path, new_name):
         """Rinomina per davvero - STESSA pm.rename_playlist gia' spedita:
@@ -253,6 +349,14 @@ def build_serving_dir(work_dir=None, page_name='index.html'):
     # abbandonata, invece di aspettare sei ore
     _marca_pid(work_dir)
     shutil.copy2(os.path.join(MOCKUPS_DIR, 'styles.css'), os.path.join(work_dir, 'styles.css'))
+    # Le icone: mancavano da sempre nella finestra standalone (genera_real e
+    # correggi_real le copiano, questa no) e si vedevano i quadratini di
+    # immagine rotta. Non si notava finche' la pagina aveva una sola icona
+    # nel titolo; col wireframe nuovo ce n'e' una per playlist.
+    assets_src = os.path.join(MOCKUPS_DIR, 'assets')
+    if os.path.isdir(assets_src):
+        shutil.copytree(assets_src, os.path.join(work_dir, 'assets'),
+                        dirs_exist_ok=True)
     shutil.copy2(os.path.join(os.path.dirname(__file__), 'index.html'), os.path.join(work_dir, page_name))
     return work_dir
 

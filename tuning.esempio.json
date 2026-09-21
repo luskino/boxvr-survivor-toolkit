@@ -27,8 +27,17 @@
   "_respiro_dopo_swing_altro_lato": "[provato] Dopo un gancio o un montante, quando il colpo dopo e' sull'altro braccio. Segnalato in VR il 07/09 ('un pochino di ms in piu''). Il gioco usa 1.0, ma copiarlo renderebbe le coreografie rade come le sue: 0.75 e' a meta' strada. (fra 0.5 e 1.5)",
   "respiro_dopo_swing_altro_lato": 0.75,
 
+  "_respiro_prima_di_uno_swing": "[misurato] Lo spazio che deve esserci PRIMA di un gancio o di un montante, qualunque sia il colpo che lo precede. Caricare uno swing vuole spazio quanto recuperarci: guardando solo il colpo di prima, un gancio subito dopo un diretto passava e nessuno slider lo allontanava (segnalato l'08/09). Nel repertorio ufficiale il minimo e' 1 beat pieno, uguale sullo stesso braccio (8 casi) e sull'altro (141). (fra 0.0 e 2.5)",
+  "respiro_prima_di_uno_swing": 1.0,
+
   "_respiro_attorno_schivata": "[misurato] Lo spazio libero prima e dopo una schivata. Tutte e dieci le schivate del repertorio ne hanno almeno un beat. (fra 0.5 e 2.0)",
   "respiro_attorno_schivata": 1.0,
+
+  "_respiro_fra_scudo_e_pugno_ms": "[misurato] Quanti MILLISECONDI almeno fra uno scudo e un pugno, in tutte e due le direzioni. Vale insieme al respiro minimo in battute: comanda il piu' severo dei due. Serve perche' mezzo beat non dura sempre uguale - a 176 bpm sono 165 ms, e in VR lo scudo che diventa diretto a quella distanza non si fa. Misurato su 9103 transizioni ufficiali: il gioco non scende mai sotto i 204 ms, e per uscire dallo scudo verso un pugno mai sotto i 286. A zero la manopola e' spenta e comanda la sola regola in battute. (fra 0 e 800)",
+  "respiro_fra_scudo_e_pugno_ms": 280,
+
+  "_respiro_fra_scudo_e_squat": "[misurato] Lo spazio fra uno scudo e uno squat consecutivi: sono due movimenti del corpo in direzioni opposte, e nel repertorio non capitano mai vicini. (fra 0.5 e 2.0)",
+  "respiro_fra_scudo_e_squat": 1.0,
 
   "_spostamento_massimo": "[scelto] Di quanto una mossa puo' essere spostata in avanti per rispettare le distanze prima di essere scartata. Spostare conserva il colpo, scartare lo perde. (fra 0.25 e 2.0)",
   "spostamento_massimo": 1.0,
@@ -36,7 +45,7 @@
   "_quota_ganci_bassi": "[misurato] Quanti ganci vanno al corpo invece che alla testa. Nel repertorio sono 12 su 132. (fra 0.0 e 0.35)",
   "quota_ganci_bassi": 0.09,
 
-  "_squat_che_diventano_schivate": "[scelto] La quota di squat generati dai marker che diventano una schivata. Serve perche' altrimenti la modalita' marker non ne produce quasi mai. (fra 0.0 e 1.0)",
+  "_squat_che_diventano_schivate": "[scelto] La quota di squat generati dai marker che diventano una schivata. Serve perche' altrimenti la modalita' marker non ne produce quasi mai. NON tocca gli squat del livello automatico, che ci sono anche in «Solo marker»: anche a 1 quelli restano squat, ed e' voluto - gli ostacoli il motore li mette per conto suo, a prescindere dai marker. (fra 0.0 e 1.0)",
   "squat_che_diventano_schivate": 0.4,
 
   "_catena_massima_di_squat": "[scelto] Quanti squat di fila al massimo. Segnalato in VR il 07/09: 'quando ci sono, sono troppo presenti e lunghi' - misurate catene da otto. Il repertorio arriva a 16, ma con una mediana di 1. (fra 1 e 16)",
@@ -45,8 +54,11 @@
   "_preferenza_squat_contro_scudo": "[scelto] Sposta peso fra squat e scudo quando un tuo marker diventa una mossa centrale. A 0 restano le proporzioni misurate sui 465 workout; verso -1 piu' scudi, verso +1 piu' squat. (fra -1.0 e 1.0)",
   "preferenza_squat_contro_scudo": 0.0,
 
-  "_deroga_sui_tuoi_marker": "[scelto] Quanto i colpi che marchi TU possono infischiarsene delle regole di respiro. 2 = deroga piena, restano dove li hai messi anche molto vicini (com'e' sempre stato). 1 = vale per i pugni dritti ma NON per ganci e montanti, che sono movimenti ampi. 0 = nessuna deroga, i tuoi marker seguono le stesse regole di tutto il resto. Segnalato in VR il 07/09: un montante e un gancio dello stesso braccio quasi attaccati, e nessun valore li allontanava. (fra 0 e 2)",
-  "deroga_sui_tuoi_marker": 2,
+  "_deroga_sui_tuoi_marker": "[scelto] Quanto i colpi che marchi TU possono infischiarsene delle regole di respiro. 1 (predefinito) = vale per i pugni dritti, dove metterli vicini e' una tua scelta ed e' eseguibile, ma NON per ganci e montanti, che sono movimenti ampi e vicini non si fanno. 2 = deroga piena, i tuoi colpi restano dove li hai messi comunque. 0 = nessuna deroga, i tuoi marker seguono le stesse regole di tutto il resto. Il predefinito e' passato da 2 a 1 l'08/09: con la deroga piena le regole di respiro non toccavano i tuoi colpi, quindi alzando il respiro sparivano i colpi automatici - che non danno fastidio - e restavano i due swing attaccati, che sono quelli difficili da colpire. Misurato: 12 colpi automatici in meno e 13 coppie ravvicinate ancora li', tutte tue. (fra 0 e 2)",
+  "deroga_sui_tuoi_marker": 1,
+
+  "_respiro_fra_i_tuoi_colpi_stesso_lato": "[provato] Come «respiro fra colpi stesso lato», ma SOLO fra due colpi che hai marcato tu. Provato in anteprima l'08/09 e tenuto: 1.225 va bene sui tuoi, mentre imporlo a tutto renderebbe non piu' eseguibili due figure ritmiche del catalogo (tresillo e cinquillo largo, che stanno a 1 beat esatto come nel repertorio ufficiale). Il livello automatico usa figure costruite sul gioco, dove 1 beat esiste e funziona; i tuoi marker no, e li' un po' di respiro in piu' si sente. (fra 0.5 e 2.5)",
+  "respiro_fra_i_tuoi_colpi_stesso_lato": 1.225,
 
   "_soglia_fra_i_tuoi_colpi_ms": "[misurato] Due tuoi marker piu' vicini di cosi' contano come uno solo. E' il minimo misurato sui 465 workout ufficiali. (fra 80 e 400)",
   "soglia_fra_i_tuoi_colpi_ms": 170,
@@ -88,5 +100,23 @@
   "colpi_al_minuto_medio": 74,
 
   "_colpi_al_minuto_intenso": "[misurato] Come sopra, preset Intenso. (fra 20 e 200)",
-  "colpi_al_minuto_intenso": 88
+  "colpi_al_minuto_intenso": 88,
+
+  "_colpi_al_minuto_forzati": "[scelto] Quanti colpi al minuto vuoi, punto. A zero comandano i tre preset qui sopra; sopra lo zero vince questo e i preset vengono ignorati. Il tool aggiunge o toglie colpi distribuendoli in modo uniforme sul brano e rifa' il controllo di giocabilita': se il numero chiesto non e' eseguibile, ci si ferma al massimo che lo e'. (fra 0 e 200)",
+  "colpi_al_minuto_forzati": 0,
+
+  "_serie_di_diretti_massima": "[scelto] Quanti colpi al massimo puo' avere una serie di diretti in rapida successione. Vale sia per le serie a lati alternati sia per quelle che restano sullo stesso braccio. (fra 2 e 12)",
+  "serie_di_diretti_massima": 4,
+
+  "_respiro_dentro_la_serie_ms": "[scelto] La distanza fra un colpo e il successivo DENTRO una serie di diretti, in millisecondi. A zero la serie usa un beat pieno, come ha sempre fatto. Sopra lo zero comanda questo numero, e solo dentro le serie: possono cosi' correre piu' fitte del resto della coreografia, perche' due diretti di fila si prendono molto piu' facilmente di due mosse qualsiasi. (fra 0 e 800)",
+  "respiro_dentro_la_serie_ms": 0,
+
+  "_distanza_minima_fra_scudi_s": "[misurato] Quanti SECONDI almeno fra uno scudo e il successivo, perche' si vedano tutti e due. Nel gioco due scudi nascono nello stesso punto e viaggiano in fila: quello davanti copre quello dietro, che compare solo quando colpisci il primo. Il volo dura due secondi (letto nel codice: travelTimeBase 2.0 meno travelTimeCue), quindi sotto quella distanza i due sono nel corridoio insieme. A zero il controllo e' spento e si torna al comportamento del gioco, dove il 37% delle coppie di scudi sta sotto i due secondi. Lo scudo di troppo viene tolto, non spostato. (fra 0.0 e 4.0)",
+  "distanza_minima_fra_scudi_s": 2.0,
+
+  "_silenzio_massimo_battute": "[scelto] Quante battute di fila possono passare senza nessun colpo. Oltre questo numero e' un silenzio, e viene riempito con diretti finche' non rientra. A zero la manopola e' spenta e il brano puo' tacere quanto vuole. Misurato sui workout gia' installati: meta' dei brani ha almeno un buco oltre le otto battute, e il peggiore ne dura sessantasei, cioe' ventidue secondi in mezzo al brano. (fra 0 e 64)",
+  "silenzio_massimo_battute": 8,
+
+  "_silenzi_ammessi": "[scelto] Quanti silenzi oltre quel tetto si accetta di lasciare intatti. Non sono i primi che capitano: restano i piu' giustificati dalla musica, cioe' quelli che cadono nei punti a energia piu' bassa. A zero non ne sopravvive nessuno; a uno resta la pausa vera del brano, che quasi ogni pezzo ha, e cadono tutte le altre. (fra 0 e 20)",
+  "silenzi_ammessi": 1
 }

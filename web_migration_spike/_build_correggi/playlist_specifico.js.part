@@ -4,6 +4,11 @@
   // Qui solo la logica di questa pagina, appoggiata alle API gia' esistenti
   // di playlist_real/app.py (che a loro volta riusano boxvr_playlist_manager,
   // lo stesso modulo dell'exe gia' distribuito).
+  //
+  // Riscritta il 09/09/2026 sul wireframe "Playlist management": selezione
+  // multipla con caselle, pannello operazioni con COPIA/SPOSTA e una sola
+  // conferma. Il riordino con le frecce resta, ma non e' piu' l'unica cosa
+  // che si puo' fare a un brano.
 
   let confirmingRemoveId = null;
   const sidecarState = null;
@@ -12,6 +17,23 @@
   const TOOLTIPS = {};
 
   let playlists = [], corrente = null;
+  // La selezione e' fatta di TRACK_ID, non di posizioni: ordinando o
+  // filtrando la lista le posizioni cambiano sotto i piedi, e una selezione
+  // per indice finirebbe per operare su un brano diverso da quello spuntato.
+  let scelti = new Set();
+  let modo = 'copia';
+  let destinazione = null;
+  let filtro = '', ordine = 'posizione';
+
+
+  // Le frasi COMPOSTE a runtime ("ultima modifica ieri", "Durata totale
+  // 30:00") non sono nodi di testo interi: il dizionario aggancia il testo
+  // di un nodo, e qui il nodo e' meta' fissa e meta' variabile. Restavano
+  // in italiano con l'interfaccia in inglese - si vedeva nella finestra
+  // vera il 09/09. Si traduce il pezzo fisso, e si compone dopo.
+  function tr(testo) {
+    return (_lingua === 'en' && TRAD[testo]) ? TRAD[testo] : testo;
+  }
 
   function durata(sec) {
     sec = Math.round(sec || 0);
@@ -19,15 +41,25 @@
     return m + ':' + String(s).padStart(2, '0');
   }
 
-  function rigaPlaylistHtml(p, i) {
+  function durataLunga(sec) {
+    sec = Math.round(sec || 0);
+    const m = Math.floor(sec / 60), s = sec % 60;
+    return m + ' min ' + s + ' sec';
+  }
+
+  // ---------------------------------------------------------- elenco
+  function rigaPlaylistHtml(p) {
+    const attiva = corrente && p.path === corrente.path;
     return `
-      <div class="song-row" data-path="${perAttributo(p.path)}" role="button" tabindex="0"
-           onkeydown="attivaConTastiera(event)"
+      <div class="pl-card-row${attiva ? ' selected' : ''}" data-path="${perAttributo(p.path)}"
+           role="button" tabindex="0" onkeydown="attivaConTastiera(event)"
            onclick="apriPlaylist(this.dataset.path)">
-        <div class="row-top"><span class="idx">${String(i + 1).padStart(2, '0')}</span>
-          <span>${p.num_songs} brani</span>
-          <span class="bpm"><span class="bpm-status">${durata(p.duration)}</span></span></div>
-        <div class="row-bottom"><span class="track-name">${p.workout_name || '(senza nome)'}</span></div>
+        <span class="pl-card-icon"><img src="assets/icons/big_icona_playlist.svg" alt=""></span>
+        <span class="pl-card-testi">
+          <span class="pl-card-nome">${p.workout_name || '(senza nome)'}</span>
+          <span class="pl-card-meta">${conConteggio(p.num_songs, 'brano', 'brani')}${attiva ? ' · ' + tr('playlist attiva') : ''}</span>
+        </span>
+        <span class="pl-card-dur">${durata(p.duration)}</span>
       </div>`;
   }
 
@@ -35,10 +67,13 @@
     playlists = await api().list_playlists();
     const vuoto = playlists.length === 0;
     document.getElementById('song-panel').classList.toggle('is-empty', vuoto);
+    const brani = playlists.reduce((n, p) => n + (p.num_songs || 0), 0);
     document.getElementById('pl-count').textContent =
-      conConteggio(playlists.length, 'playlist installata', 'playlist installate');
+      conConteggio(playlists.length, 'playlist', 'playlist') + ' · ' +
+      conConteggio(brani, 'brano', 'brani');
     document.getElementById('playlist-list').innerHTML =
       playlists.map(rigaPlaylistHtml).join('');
+    renderDestinazioni();
     if (!vuoto && !corrente) apriPlaylist(playlists[0].path);
   }
   window.caricaElenco = caricaElenco;
@@ -47,86 +82,193 @@
     const r = await api().get_playlist(path);
     if (!r.ok) { nota(r.error); return; }
     corrente = r;
-    document.querySelectorAll('.song-row').forEach(x =>
-      x.classList.toggle('selected', x.dataset.path === path));
-    const i = playlists.findIndex(p => p.path === path);
-    document.getElementById('pl-idx').textContent = String(i + 1).padStart(2, '0');
+    scelti.clear();
+    destinazione = null;
+    document.getElementById('playlist-list').innerHTML =
+      playlists.map(rigaPlaylistHtml).join('');
     document.getElementById('pl-nome').textContent = r.workout_name || '(senza nome)';
-    document.getElementById('pl-brani').textContent = conConteggio(r.songs.length, 'brano', 'brani');
-    // etichetta e valore in due nodi: "Durata totale: 2:58" come stringa
-    // unica non e' traducibile (il valore cambia a ogni playlist)
-    document.getElementById('pl-durata').innerHTML =
-      '<span>Durata totale:</span> ' + durata(r.duration);
+    document.getElementById('pl-meta').textContent =
+      conConteggio(r.songs.length, 'brano', 'brani') + ' · ' +
+      durataLunga(r.duration) +
+      (r.modificata ? ' · ' + tr('ultima modifica') + ' ' + tr(r.modificata) : '');
     document.getElementById('pl-name-input').value = r.workout_name || '';
+    const f = r.fascia || {};
+    document.getElementById('pl-cap-value').textContent =
+      conConteggio(r.songs.length, 'brano', 'brani') + ' - ' + tr(f.nome || '');
+    document.getElementById('pl-cap-fill').style.width = (f.percento || 0) + '%';
+    document.getElementById('pl-stato').textContent =
+      tr(r.songs.length ? 'Pronta per il workout' : 'Playlist vuota');
+    document.getElementById('pl-durata-tot').textContent =
+      tr('Durata totale') + ' ' + durata(r.duration);
+    renderDestinazioni();
     renderBrani();
     nota('');
   }
   window.apriPlaylist = apriPlaylist;
 
+  // ---------------------------------------------------------- brani
+  // L'ordine e il filtro NON toccano il file: cambiano solo cosa si vede.
+  // Per questo ogni riga porta con se' la propria posizione vera, che e'
+  // quella che va al backend.
+  function braniDaMostrare() {
+    const tutti = (corrente && corrente.songs) || [];
+    const q = filtro.trim().toLowerCase();
+    let out = tutti.map((s, i) => Object.assign({}, s, {vera: i}));
+    if (q) out = out.filter(s => ((s.title || '') + ' ' + (s.artist || '') + ' ' +
+                              (s.display_name || s.track_id || '')).toLowerCase().includes(q));
+    if (ordine === 'nome') out.sort((a, b) => (a.title || a.display_name || '')
+      .localeCompare(b.title || b.display_name || ''));
+    else if (ordine === 'durata') out.sort((a, b) => (b.duration || 0) - (a.duration || 0));
+    else if (ordine === 'bpm') out.sort((a, b) => (b.bpm || 0) - (a.bpm || 0));
+    return out;
+  }
+
+  function colpiHtml(s) {
+    if (!s.analizzabile) return '<span class="pl-colpi non-letto">' + tr('analisi non riuscita') + '</span>';
+    if (s.punch_pct === null || s.punch_pct === undefined) return '<span class="pl-colpi"></span>';
+    return `<span class="pl-colpi"><span class="pl-dot"></span>${s.punch_pct}% ${tr('di colpi')}</span>`;
+  }
+
   function renderBrani() {
-    const songs = corrente.songs || [];
-    document.getElementById('pl-n').textContent = songs.length;
-    document.getElementById('pl-tot').textContent = durata(corrente.duration);
-    document.getElementById('pl-songs').innerHTML = songs.map((s, i) => `
-      <div class="pl-riga">
-        <span class="pl-pos">${String(i + 1).padStart(2, '0')}</span>
-        <button class="pl-ascolta" id="pl-ascolta-${i}" title="Ascolta questo brano"
-                onclick="ascolta(${i})">&#9654;</button>
-        <span class="pl-titolo">${s.display_name || s.track_id}</span>
+    const righe = braniDaMostrare();
+    const tutti = (corrente && corrente.songs) || [];
+    document.getElementById('pl-songs').innerHTML = righe.map(s => `
+      <div class="pl-riga${scelti.has(s.track_id) ? ' scelta' : ''}">
+        <span class="pl-maniglia" aria-hidden="true">&#8942;&#8942;</span>
+        <input type="checkbox" ${scelti.has(s.track_id) ? 'checked' : ''}
+               aria-label="Seleziona ${perAttributo(s.title || s.display_name || s.track_id)}"
+               data-tid="${perAttributo(s.track_id)}" onchange="scegliBrano(this)">
+        <span class="pl-pos">${String(s.vera + 1).padStart(2, '0')}</span>
+        <span class="pl-artista">${s.artist || ''}</span>
+        <span class="pl-titolo">${s.title || s.display_name || s.track_id}</span>
+        ${colpiHtml(s)}
         <span class="pl-dur">${durata(s.duration)}</span>
-        <button title="Sposta su" onclick="sposta(${i}, ${i - 1})" ${i === 0 ? 'disabled' : ''}>&uarr;</button>
-        <button title="Sposta giù" onclick="sposta(${i}, ${i + 1})" ${i === songs.length - 1 ? 'disabled' : ''}>&darr;</button>
-        <button class="pl-togli" title="Togli dalla playlist" onclick="togli(${i})">&#10005;</button>
+        <span class="pl-bpm">${s.bpm ? Math.round(s.bpm) + ' BPM' : '—'}</span>
+        <button class="pl-ascolta" title="Ascolta questo brano" onclick="ascolta(${s.vera})">&#9654;</button>
+        <button title="Sposta su" onclick="sposta(${s.vera}, ${s.vera - 1})" ${s.vera === 0 ? 'disabled' : ''}>&uarr;</button>
+        <button title="Sposta giù" onclick="sposta(${s.vera}, ${s.vera + 1})" ${s.vera === tutti.length - 1 ? 'disabled' : ''}>&darr;</button>
+        <button class="pl-togli" title="Togli dalla playlist" onclick="togli(${s.vera})">&#10005;</button>
       </div>`).join('');
-    renderComposizione();
+    const casella = document.getElementById('pl-tutti');
+    if (casella) casella.checked = tutti.length > 0 && scelti.size === tutti.length;
+    aggiornaConteggi();
   }
 
-  // La striscia mostra COM'E' FATTA la playlist: quanta parte e' silenzio,
-  // leggera, solo pugni, mista. Prima coloravano i brani a rotazione
-  // (classi[i % 4]) - sembrava un'informazione e non lo era: il colore non
-  // diceva niente sul brano che stava sotto.
-  // Le percentuali sono pesate sul TEMPO e arrivano dal backend, che le
-  // legge dai trackdata veri della libreria.
-  // Nei tooltip il nome della fase e' dentro un ATTRIBUTO, e li' il
-  // meccanismo generale non arriva: un attributo non e' un nodo di testo.
-  // Quindi la traduzione la si chiede qui, al dizionario gia' caricato.
-  function nomeFase(k) {
-    const it = NOMI_FASE[k] || k;
-    return (_lingua === 'en' && TRAD[it]) ? TRAD[it] : it;
+  function filtraBrani(v) { filtro = v || ''; renderBrani(); }
+  window.filtraBrani = filtraBrani;
+
+  function ordinaBrani(v) { ordine = v || 'posizione'; renderBrani(); }
+  window.ordinaBrani = ordinaBrani;
+
+  // La casella si passa INTERA, non il suo track_id dentro le virgolette di
+  // un gestore: un apostrofo nell'id romperebbe il gestore, e un id lo puo'
+  // contenere. Il valore viaggia in un attributo, dove non e' codice.
+  function scegliBrano(casella) {
+    const id = casella.dataset.tid;
+    if (casella.checked) scelti.add(id); else scelti.delete(id);
+    // NON si ridisegna la lista: ricostruirla a ogni spunta butta via lo
+    // scorrimento (in una playlist lunga si torna in cima a ogni casella) e
+    // sostituisce le caselle mentre le si sta usando. Si aggiorna solo la
+    // riga toccata e i due contatori.
+    const riga = casella.closest('.pl-riga');
+    if (riga) riga.classList.toggle('scelta', casella.checked);
+    const tutte = document.querySelectorAll('.pl-riga input[type=checkbox]');
+    const testa = document.getElementById('pl-tutti');
+    if (testa) testa.checked = tutte.length > 0 &&
+      Array.prototype.every.call(tutte, c => c.checked);
+    aggiornaConteggi();
   }
+  window.scegliBrano = scegliBrano;
 
-  const NOMI_FASE = {silenzio: 'Silenzio', leggero: 'Leggero',
-                     pugni: 'Solo pugni', misto: 'Misto',
-                     non_coperto: 'Senza fasi'};
+  function selezionaTutti(acceso) {
+    scelti.clear();
+    // solo quelli VISIBILI: con un filtro attivo, "seleziona tutti" che
+    // prendesse anche i brani nascosti opererebbe su roba che non si vede
+    if (acceso) braniDaMostrare().forEach(s => scelti.add(s.track_id));
+    renderBrani();
+  }
+  window.selezionaTutti = selezionaTutti;
 
-  function renderComposizione() {
-    const mix = (corrente && corrente.phase_mix) || {};
-    const strip = document.getElementById('pl-strip');
-    const legenda = document.getElementById('pl-mix-legenda');
-    const voci = ['silenzio', 'leggero', 'pugni', 'misto', 'non_coperto']
-      .map(k => [k, mix[k] || 0]).filter(([, v]) => v > 0);
-    if (!voci.length) {
-      strip.innerHTML = '';
-      if (legenda) legenda.textContent = '';
+  // ---------------------------------------------------------- operazioni
+  function renderDestinazioni() {
+    const box = document.getElementById('pl-dest');
+    if (!box) return;
+    const altre = playlists.filter(p => !corrente || p.path !== corrente.path);
+    if (!altre.length) {
+      box.innerHTML = '<p class="pl-ops-vuoto">Non c\'è un\'altra playlist dove metterli.</p>';
       return;
     }
-    strip.innerHTML = voci.map(([k, v]) =>
-      `<div class="seg ${k === 'non_coperto' ? 'silenzio' : k}"
-            style="flex-grow:${v}${k === 'non_coperto' ? ';opacity:.45' : ''}"
-            title="${nomeFase(k)} — ${v}%"></div>`).join('');
-    if (legenda) {
-      // Ogni nome di fase e' un nodo suo: un'unica stringa composta
-      // ("Leggero 11.8%, Solo pugni 54.3%...") non sarebbe traducibile,
-      // perche' come voce di dizionario non puo' esistere - contiene
-      // numeri che cambiano a ogni playlist.
-      legenda.innerHTML = '— ' + voci.map(([k, v]) =>
-        `<span>${NOMI_FASE[k]}</span> ${v}%`).join(', ');
-    }
+    box.innerHTML = altre.map(p => `
+      <label class="pl-dest-riga">
+        <input type="radio" name="pl-dest-scelta" value="${perAttributo(p.path)}"
+               ${destinazione === p.path ? 'checked' : ''}
+               onchange="scegliDestinazione(this.value)">
+        <span>${p.workout_name || '(senza nome)'} · ${conConteggio(p.num_songs, 'brano', 'brani')}</span>
+      </label>`).join('');
   }
 
-  // Ascolto di un singolo brano. Il wav sta nella libreria del gioco, che
-  // NON viene toccata: il backend ne fa una copia nella cartella di
-  // servizio solo quando serve davvero.
+  function scegliDestinazione(path) { destinazione = path; aggiornaOperazioni(); }
+  window.scegliDestinazione = scegliDestinazione;
+
+  function scegliModo(m) {
+    modo = m;
+    document.getElementById('pl-modo-copia').classList.toggle('attivo', m === 'copia');
+    document.getElementById('pl-modo-sposta').classList.toggle('attivo', m === 'sposta');
+    aggiornaOperazioni();
+  }
+  window.scegliModo = scegliModo;
+
+  function aggiornaConteggi() {
+    const tutti = (corrente && corrente.songs) || [];
+    document.getElementById('pl-tracks-sub').textContent =
+      conConteggio(tutti.length, 'brano', 'brani') + ' · ' +
+      durata(corrente ? corrente.duration : 0) + ' ' + tr('totali') + ' · ' +
+      conConteggio(scelti.size, 'selezionato', 'selezionati');
+    aggiornaOperazioni();
+  }
+
+  function aggiornaOperazioni() {
+    document.getElementById('pl-sel-count').textContent = scelti.size
+      ? conConteggio(scelti.size, 'brano selezionato', 'brani selezionati')
+      : tr('Nessun brano selezionato');
+    const b = document.getElementById('pl-conferma');
+    if (b) b.disabled = !(scelti.size && destinazione);
+  }
+
+  // Gli indici veri, ricavati dai track_id spuntati. Si passa da qui e non
+  // dalla lista visibile perche' il backend ragiona per posizione nel file.
+  function indiciScelti() {
+    return ((corrente && corrente.songs) || [])
+      .map((s, i) => scelti.has(s.track_id) ? i : -1)
+      .filter(i => i >= 0);
+  }
+
+  async function confermaOperazione() {
+    if (!corrente || !destinazione || !scelti.size) return;
+    const indici = indiciScelti();
+    const dove = (playlists.find(p => p.path === destinazione) || {}).workout_name || '';
+    const verbo = modo === 'sposta' ? 'Spostare' : 'Copiare';
+    if (!confirm(verbo + ' ' + conConteggio(indici.length, 'brano', 'brani') +
+                 ' in "' + dove + '"?\n\n' +
+                 'Scrive davvero nei file della libreria di BoxVR ' +
+                 '(la versione precedente resta nella cartella di backup).')) return;
+    const r = modo === 'sposta'
+      ? await api().move_songs_to_playlist(corrente.path, indici, destinazione)
+      : await api().copy_songs_to_playlist(corrente.path, indici, destinazione);
+    if (!r.ok) { nota(r.error); return; }
+    corrente.songs = r.songs;
+    if (r.duration !== undefined) corrente.duration = r.duration;
+    if (modo === 'sposta') scelti.clear();
+    renderBrani();
+    await caricaElenco();
+    nota((modo === 'sposta' ? 'Spostati' : 'Copiati') + ' in "' + r.dest_name +
+         '", che adesso ha ' + conConteggio(r.dest_songs, 'brano', 'brani') + '.');
+  }
+  window.confermaOperazione = confermaOperazione;
+
+  // ---------------------------------------------------------- ascolto
+  // Il wav sta nella libreria del gioco, che NON viene toccata: il backend
+  // ne fa una copia nella cartella di servizio solo quando serve davvero.
   let ascoltoIndice = -1;
 
   async function ascolta(i) {
@@ -145,9 +287,10 @@
 
   function segnaAscolto(i) {
     ascoltoIndice = i;
-    document.querySelectorAll('.pl-ascolta').forEach((b, k) => {
-      b.innerHTML = (k === i) ? '&#10073;&#10073;' : '&#9654;';
-      b.classList.toggle('in-ascolto', k === i);
+    document.querySelectorAll('.pl-ascolta').forEach(b => {
+      const suo = b.getAttribute('onclick') === 'ascolta(' + i + ')';
+      b.innerHTML = suo ? '&#10073;&#10073;' : '&#9654;';
+      b.classList.toggle('in-ascolto', suo);
     });
   }
 
@@ -159,21 +302,23 @@
              a.addEventListener('pause', () => segnaAscolto(-1)); }
   });
 
+  // ---------------------------------------------------------- riordino
   async function sposta(da, a) {
     const r = await api().move_song(corrente.path, da, a);
     if (!r.ok) { nota(r.error); return; }
     corrente.songs = r.songs;
     renderBrani();
-    nota('Ordine salvato nel file della playlist (backup creato prima della scrittura).');
+    nota('Ordine salvato nel file della playlist (la versione precedente resta nel backup).');
   }
   window.sposta = sposta;
 
   async function togli(i) {
     const s = corrente.songs[i];
-    if (!confirm('Togliere "' + (s.name || s.track_id) + '" dalla playlist?\n\n' +
+    if (!confirm('Togliere "' + (s.display_name || s.track_id) + '" dalla playlist?\n\n' +
                  'Scrive davvero nel file della libreria di BoxVR (con backup automatico).')) return;
     const r = await api().remove_song(corrente.path, i);
     if (!r.ok) { nota(r.error); return; }
+    scelti.delete(s.track_id);
     corrente.songs = r.songs;
     if (r.duration !== undefined) corrente.duration = r.duration;
     renderBrani();
@@ -201,9 +346,9 @@
     const r = await api().delete_playlist(corrente.path);
     if (!r.ok) { nota(r.error); return; }
     corrente = null;
+    scelti.clear();
     document.getElementById('pl-nome').textContent = 'Seleziona una playlist…';
     document.getElementById('pl-songs').innerHTML = '';
-    document.getElementById('pl-strip').innerHTML = '';
     await caricaElenco();
     nota('Playlist eliminata (copia conservata nel backup).');
   }

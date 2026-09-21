@@ -17,6 +17,9 @@ OUT = r"F:\BoxVR Songs Tool\web_migration_spike\dashboard_real\index.html"
 orig = io.open(ORIG, encoding='utf-8').read()
 css = io.open(SP + r"\dashboard_nuovo.css.part", encoding='utf-8').read()
 corpo = io.open(SP + r"\dashboard_corpo.html.part", encoding='utf-8').read()
+# I colori dei bersagli: pezzi a se', cosi' si leggono e si cambiano da soli
+colori_css = io.open(SP + r"\colori.css.part", encoding='utf-8').read()
+colori_js = io.open(SP + r"\colori.js.part", encoding='utf-8').read()
 gen = io.open(GEN, encoding='utf-8').read()
 
 
@@ -52,11 +55,10 @@ js_logica = js_logica.replace(
     // Il tema ora ha il suo interruttore in alto a destra (come nel
     // wireframe): il pulsante testuale qui sotto era un doppione, e stava
     // in una barra che nel wireframe non esiste.
-    const pl = document.createElement('a');
-    pl.href = '#';
-    pl.textContent = 'Gestione playlist installate →';
-    pl.onclick = (e) => { e.preventDefault(); location.href = 'playlist.html'; };
-    bar.appendChild(pl);
+    //
+    // Le playlist non stanno piu' qui: hanno una card loro sulla destra.
+    // In questa riga di testo piccolo, sotto la modale, non le trovava
+    // nessuno.
     renderPatchPill(_ultimoStato || {state: 'unknown'});""")
 
 # applyStatus ricorda l'ultimo stato (serve alla pillola ricreata sopra) e
@@ -315,9 +317,9 @@ AVVIO_LINGUA = """
   else window.addEventListener('pywebviewready', initLang);
 """
 
-pagina = (testa + stile_vecchio + css + "</style>\n" + corpo +
+pagina = (testa + stile_vecchio + css + colori_css + "</style>\n" + corpo +
           "<script>\n" + RACCOGLI + "  const api = () => window.pywebview.api;\n\n" +
-          DIZ + pattern + fit + "\n" + js_logica + AVVIO_LINGUA +
+          DIZ + pattern + fit + "\n" + js_logica + colori_js + AVVIO_LINGUA +
           "</script>\n</body>\n</html>\n")
 
 io.open(OUT, 'w', encoding='utf-8', newline='').write(pagina)

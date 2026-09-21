@@ -61,6 +61,125 @@ scrivono le note della release.
 
 ---
 
+## 1.3.0 — 21 settembre 2026 — ultima versione pubblica per ora
+
+> **Questa e' per ora l'ultima versione pubblica.** La richiesta da parte
+> della community e' stata scarsa, quindi non ha senso continuare a
+> confezionare release per nessuno. Il progetto resta qui, pubblico e
+> scaricabile - non viene ne' archiviato ne' reso privato - ma non sono
+> previste altre uscite pubbliche fino a data da destinarsi. Lo sviluppo
+> prosegue in locale, e non c'e' una data per quando, o se, le uscite
+> pubbliche riprenderanno.
+
+### Aggiunto
+
+- Colori dei bersagli: si sceglie il colore del colpo sinistro e destro, la
+  tavolozza viene ricavata e scritta nel gioco (guantoni, bersagli,
+  ostacoli, effetto del colpo).
+- Tutte e due le tavolozze del gioco si sovrascrivono e si rimettono
+  com'erano; squat e schivate si scrivono a parte, con un avviso che spiega
+  perche'.
+- Copiare o spostare uno o piu' brani da una playlist a un'altra,
+  coreografia compresa.
+- Pagina Playlist rifatta sul suo wireframe Figma: selezione multipla,
+  pannello COPIA/SPOSTA con destinazioni a scelta singola, barra della
+  durata, ricerca, ordinamento.
+- BPM e percentuale di colpi su ogni riga, letti dal trackdata installato.
+- Due schede nell'hub, Colori dei bersagli e Playlist installate, ognuna con
+  la sua icona; tutte e due nascoste finche' i disclaimer non sono accettati.
+- Manopola `colpi al minuto forzati`: sopra zero vince sui tre preset e la
+  coreografia viene portata a quella densita'.
+- Manopola `serie di diretti massima`: tetto ai colpi di una serie.
+- Manopola `respiro dentro la serie`: distanza dentro la serie, in ms,
+  separata dalle regole generali.
+- Manopola `respiro fra scudo e squat`: esisteva nel motore, non era mai
+  stata dichiarata, quindi non compariva nel pannello.
+- Blocco nuovo del pannello, "Densita' e serie di diretti".
+- `boxvr_colori.py`: legge e scrive le tavolozze del gioco.
+- `assets_unity.py`: lettore della tabella oggetti dei file `.assets` Unity.
+- `boxvr_generator.coreografia_del_brano`: l'unico posto in cui si decide la
+  coreografia di un brano.
+- `generate_track` accetta un'`analysis` gia' calcolata invece di rifarla.
+- `boxvr_playlist_manager`: `copy_song_to_playlist`,
+  `move_song_to_playlist`, le versioni su piu' brani, `track_facts`,
+  `songs_with_facts`, `backup_playlist`.
+- Sette file di test: anteprima-uguale-al-file (struttura e da capo a
+  fondo), densita' e serie, playlist verso playlist, calibrazione dei
+  marker, marker in due riprese, hub prima del consenso.
+- Controllo sulle manopole fuori da ogni gruppo del pannello, e sui gruppi
+  che nominano una manopola inesistente.
+- Manopola `silenzio massimo battute`: oltre quel numero di battute senza
+  colpi e' un silenzio, e viene riempito con dei diretti.
+- Manopola `silenzi ammessi`: quanti di quei silenzi sopravvivono. Restano
+  quelli giustificati dalla musica, dove l'energia e' piu' bassa.
+- Manopola `respiro fra scudo e pugno ms`: un pavimento in tempo reale, che
+  vale insieme alla regola in battute; comanda la piu' severa delle due.
+- Manopola `distanza minima fra scudi s`: due scudi piu' vicini di cosi' si
+  nascondono a vicenda, e quello di troppo viene tolto.
+- I pugni fra due squat, o nello stesso istante di uno squat, vanno in
+  corsia bassa: da accosciati un bersaglio ad altezza normale e' all'altezza
+  della testa.
+- Strumenti di ricerca, non parte dell'applicazione: `boxvr_repertorio.py`,
+  `sonda_combinazioni.py`, `coreografia_prova.py`,
+  `coreografia_prova_breve.py`.
+
+### Corretto
+
+- Uno scudo e un pugno potevano capitare a 165 ms di distanza su un brano
+  veloce. La regola era solo in battute (mezzo beat, che e' quello che fa il
+  gioco), e mezzo beat a 176 bpm sono 165 ms. Misurato su 9103 transizioni
+  scudo-pugno di 423 brani ufficiali: il gioco non scende mai sotto i 204
+  ms, e mai sotto i 286 per uscire da uno scudo verso un pugno.
+- Un brano poteva stare 22 secondi senza un colpo - 66 battute. I segmenti a
+  energia zero non producono proprio niente, e su una parte calma lunga quel
+  riposo diventa mezzo minuto di vuoto. Meta' dei workout installati aveva
+  almeno un buco oltre le otto battute.
+- Due scudi a meno di due secondi si nascondevano a vicenda: il gioco li fa
+  nascere tutti nello stesso punto e il volo dura due secondi, quindi il
+  secondo compariva solo dopo che colpivi il primo.
+- Un pugno fra due squat arrivava all'altezza della testa mentre sei giu'.
+- `genera_chiavi_mancanti.py`, uno script di costruzione, funzionava su una
+  macchina sola: percorsi assoluti e un riferimento rimasto a una cartella
+  temporanea.
+- Anteprima e file generato producevano coreografie diverse - 152 colpi
+  contro 182 su un brano vero. Il file applicava i livelli di energia prima
+  di costruire (408 beat su 408 cambiati), l'anteprima no.
+- Il cursore di intensita' non arrivava alla coreografia: cambiava solo
+  `punch_ratio`. Un brano generato adesso e' diverso dallo stesso brano
+  generato prima.
+- I marker registrati in due riprese venivano compensati con valori
+  diversi: 300 ms di scarto, adesso zero.
+- La calibrazione personale si imparava da marker gia' compensati e si
+  autoannullava col tempo.
+- Due marker a 90 ms perdevano un colpo, perche' il tipo di mossa veniva
+  sorteggiato senza guardare lo spazio disponibile.
+- Il salvataggio delle playlist prometteva un backup che non esisteva.
+- L'anteprima usava 170 ms di gap marker scritti a mano invece della
+  manopola.
+- La Dashboard non inoltrava quattro metodi del playlist manager: pulsanti
+  morti nell'eseguibile.
+- Un identificativo di brano veniva interpolato dentro un gestore evento.
+- La finestra Playlist standalone non copiava `assets/`: icone rotte.
+- I testi composti a runtime nella pagina Playlist restavano in italiano con
+  l'interfaccia in inglese.
+- Il menu di ordinamento tagliava il proprio testo.
+- La disposizione impilata (finestre sotto i 1440px) finiva sopra
+  l'intestazione.
+
+### Cambiato
+
+- L'audit del codice controllava i metodi dell'API su una copia della pagina
+  senza stringhe; un apostrofo italiano in un commento ne nascondeva il 78%,
+  e vedeva tre metodi su quattordici. Adesso legge il testo grezzo.
+- `_jab_combo` non tronca piu' una lunghezza chiesta esplicitamente: il
+  tetto si applica dove la lunghezza viene decisa.
+- I colpi che spezzano un silenzio si mettono al centro del vuoto e non
+  nella sua prima posizione libera: messi in cima finivano appiccicati al
+  colpo precedente e il controllo di giocabilita' li scartava, lasciando il
+  buco intero.
+
+---
+
 ## 1.2.0 — 8 settembre 2026
 
 La tabella di tuning, e un pannello per usarla: i numeri che decidono come si

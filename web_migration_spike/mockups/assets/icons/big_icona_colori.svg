@@ -1,0 +1,14 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="44" height="44" viewBox="0 0 44 44" fill="none" xmlns="http://www.w3.org/2000/svg">
+<!-- I due bersagli, sinistro e destro, come si vedono in gioco: due cerchi
+     che si sovrappongono. E' esattamente cio' che questo pannello colora,
+     quindi l'icona dice la cosa invece di alluderci con una tavolozza da
+     pittore. -->
+<g id="Colori dei bersagli">
+  <circle cx="16" cy="22" r="11.5" fill="#0071DA"/>
+  <circle cx="16" cy="22" r="4.5" fill="#0E1230"/>
+  <circle cx="28" cy="22" r="11.5" fill="#FF3E41" fill-opacity="0.92"/>
+  <circle cx="28" cy="22" r="4.5" fill="#0E1230"/>
+  <path d="M22 11.6C24.3 13.7 25.8 17 25.8 22C25.8 27 24.3 30.3 22 32.4C19.7 30.3 18.2 27 18.2 22C18.2 17 19.7 13.7 22 11.6Z" fill="#B4407E"/>
+  <circle cx="22" cy="22" r="4.5" fill="#0E1230"/>
+</g>
+</svg>

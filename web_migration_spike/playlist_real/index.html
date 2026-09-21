@@ -1298,62 +1298,426 @@
     margin: 0; overflow: auto; white-space: pre-wrap;
     font-family: var(--font-body); font-size: 12px; line-height: 1.35; color: var(--text-body);
   }
+  /* ================= Playlist Manager =================
+     Coordinate TRASCRITTE dal wireframe "Playlist management"
+     (Figma 118:12011 scuro / 117:11810 chiaro, frame 1920x1080). Il
+     contenitore .genera-layout e' grande quanto la pagina e fa da sistema
+     di riferimento, quindi qui i numeri sono quelli del Figma senza
+     conversioni.
 
-  /* ============ Gestione playlist installate ============================
-     Nessun wireframe Figma per questa pagina: riuso le STESSE coordinate e
-     gli STESSI componenti di Correggi, cosi' resta coerente col resto. */
-  .genera-fixed .pl-card .pv-title { width: 900px; }
-  .genera-fixed .pl-durata {
-    left: 19px; top: 44px; font-family: var(--font-display); font-size: 14px;
-    font-weight: 600; color: var(--text-body);
+     Le due schermate sono lo STESSO layout in tema chiaro e scuro: non c'e'
+     nessuna differenza di posizione fra le due, solo di colore. Per questo
+     non ci sono regole doppie - i colori arrivano dalle variabili del tema
+     come in tutte le altre pagine. */
+
+  /* ---- card della playlist selezionata: (40,250) 1376x269 ---- */
+  .genera-fixed .pl-overview {
+    position: absolute; left: 40px; top: 250px; width: 1376px; height: 269px;
+    background: var(--bg-card); border: 1px solid var(--border-soft);
+    border-radius: var(--radius-card); box-sizing: border-box;
   }
-  .genera-fixed .pl-azioni {
-    left: 19px; top: 78px; width: 1322px; display: flex; align-items: center; gap: 12px;
+  .genera-fixed .pl-overview > * { position: absolute; margin: 0; }
+  .genera-fixed .pl-eyebrow {
+    left: 24px; top: 24px; font-family: var(--font-display); font-size: 11px;
+    font-weight: 700; letter-spacing: .08em; color: var(--accent-blue-strong);
   }
-  .genera-fixed .pl-nome-input { width: 340px; }
+  .genera-fixed .pl-overview .pl-nome {
+    left: 24px; top: 42px; width: 900px; height: 25px; line-height: 25px;
+    font-family: var(--font-display); font-size: 21px; font-weight: 700;
+    color: var(--text-heading); white-space: nowrap; overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .genera-fixed .pl-meta {
+    left: 24px; top: 71px; width: 900px; height: 16px; line-height: 16px;
+    font-size: 13px; color: var(--text-body);
+  }
+  .genera-fixed .pl-cap-label {
+    left: 24px; top: 103px; font-family: var(--font-display); font-size: 13px;
+    font-weight: 600; color: var(--text-heading);
+  }
+  /* il valore e' ancorato a DESTRA come nel disegno (x 1150 + 178 = 1328,
+     cioe' il bordo interno della card) */
+  .genera-fixed .pl-cap-value {
+    left: 24px; top: 103px; width: 1328px; text-align: right;
+    font-family: var(--font-display); font-size: 13px; font-weight: 600;
+    color: var(--accent-blue-strong);
+  }
+  .genera-fixed .pl-cap-track {
+    left: 24px; top: 127px; width: 1328px; height: 10px;
+    background: var(--border-soft); border-radius: 5px; overflow: hidden;
+  }
+  .genera-fixed .pl-cap-fill {
+    position: absolute; left: 0; top: 0; height: 100%; width: 0;
+    background: var(--accent-blue-strong); border-radius: 5px;
+    transition: width .25s ease;
+  }
+  .genera-fixed .pl-cap-hint {
+    left: 24px; top: 145px; width: 1328px; font-size: 12px;
+    color: var(--text-muted); opacity: .8;
+  }
+  /* i due riquadri dei fatti: 658 di larghezza, il secondo a +670 */
+  .genera-fixed .pl-fact {
+    top: 175px; height: 40px; width: 658px;
+    display: flex; align-items: center; gap: 12px; padding: 0 12px;
+    box-sizing: border-box; border-radius: 10px;
+    background: var(--bg-card-soft);
+    font-size: 13px; color: var(--text-heading);
+  }
+  .genera-fixed .pl-fact-1 { left: 24px; }
+  .genera-fixed .pl-fact-2 { left: 694px; }
+  .genera-fixed .pl-dot {
+    width: 8px; height: 8px; border-radius: 50%; flex: none;
+    background: var(--accent-blue-strong);
+  }
+  .genera-fixed .pl-clock {
+    width: 16px; height: 16px; flex: none; border-radius: 50%;
+    border: 1.5px solid currentColor; position: relative; opacity: .75;
+  }
+  .genera-fixed .pl-clock::before {
+    content: ''; position: absolute; left: 50%; top: 3px;
+    width: 1.5px; height: 5px; background: currentColor;
+  }
+  .genera-fixed .pl-clock::after {
+    content: ''; position: absolute; left: 50%; top: 50%;
+    width: 4px; height: 1.5px; background: currentColor;
+  }
+  /* La rinomina non e' nel wireframe: sta nella fascia libera in alto a
+     destra della card, dove il disegno non disegna niente. Toglierla
+     sarebbe togliere una funzione che c'era gia'. */
+  .genera-fixed .pl-rinomina {
+    left: 940px; top: 36px; width: 412px;
+    display: flex; align-items: center; gap: 8px; justify-content: flex-end;
+  }
+  .genera-fixed .pl-rinomina .text-input { width: 150px; }
+  .genera-fixed .pl-rinomina button { white-space: nowrap; }
   .genera-fixed .btn-pericolo {
     border: none; border-radius: 15px; background: var(--accent-red);
-    color: #fff; font-family: var(--font-display); font-size: 14px; font-weight: 600;
-    padding: 8px 18px; cursor: pointer; margin-left: auto;
+    color: #fff; font-family: var(--font-display); font-size: 13px;
+    font-weight: 600; padding: 7px 14px; cursor: pointer;
   }
-  .genera-fixed .pl-card .mini-structure-label { top: 150px; }
-  .genera-fixed .pl-card .mini-structure { top: 167px; }
 
-  /* elenco dei brani: righe riordinabili */
-  .genera-fixed .pl-toolkit .pl-songs {
-    left: 23px; top: 60px; width: 1314px; height: 250px;
-    overflow-y: auto; overflow-x: hidden; display: flex; flex-direction: column; gap: 6px;
+  /* ---- elenco di tutte le playlist: (1440,250) 440x269 ---- */
+  .genera-fixed .pl-nav {
+    position: absolute; left: 1440px; top: 250px; width: 440px; height: 269px;
+    background: var(--bg-card); border: 1px solid var(--border-soft);
+    border-radius: var(--radius-card); box-sizing: border-box;
+  }
+  .genera-fixed .pl-nav > * { position: absolute; margin: 0; }
+  .genera-fixed .pl-nav-title {
+    left: 16px; top: 16px; font-family: var(--font-display); font-size: 15px;
+    font-weight: 700; color: var(--text-heading);
+  }
+  .genera-fixed .pl-nav-count {
+    left: 16px; top: 37px; font-size: 12px; color: var(--text-body);
+  }
+  .genera-fixed .pl-nav-backup {
+    right: 16px; top: 14px; border: 1px solid var(--input-border);
+    background: transparent; color: var(--text-body); cursor: pointer;
+    border-radius: var(--radius-pill); font-size: 12px; padding: 4px 10px;
+  }
+  .genera-fixed .pl-nav-backup:hover { border-color: var(--accent-blue-strong); }
+  .genera-fixed .pl-nav-list {
+    left: 16px; top: 63px; width: 408px; height: 190px;
+    overflow-y: auto; overflow-x: hidden;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .genera-fixed .pl-nav-list::-webkit-scrollbar { width: 7px; }
+  .genera-fixed .pl-nav-list::-webkit-scrollbar-thumb {
+    background: var(--accent-blue-strong); border-radius: 4px;
+  }
+  /* la scheda: 376x58, icona 32x32 a sinistra, durata a destra */
+  .genera-fixed .pl-card-row {
+    flex: none; width: 376px; height: 58px; box-sizing: border-box;
+    display: flex; align-items: center; gap: 12px; padding: 0 12px;
+    border: 1px solid var(--border-soft); border-radius: 10px;
+    background: var(--bg-card-soft); cursor: pointer;
+  }
+  .genera-fixed .pl-card-row:hover { border-color: var(--accent-blue-strong); }
+  .genera-fixed .pl-card-row.selected {
+    border-color: var(--accent-blue-strong);
+    box-shadow: inset 0 0 0 1px var(--accent-blue-strong);
+  }
+  .genera-fixed .pl-card-icon {
+    width: 32px; height: 32px; flex: none; border-radius: 8px;
+    background: var(--bg-card); border: 1px solid var(--border-soft);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .genera-fixed .pl-card-row.selected .pl-card-icon {
+    background: var(--accent-blue-strong); border-color: var(--accent-blue-strong);
+  }
+  .genera-fixed .pl-card-icon img { width: 16px; height: 16px; }
+  .genera-fixed .pl-card-testi { flex: 1 1 auto; min-width: 0; }
+  .genera-fixed .pl-card-nome {
+    display: block; font-family: var(--font-display); font-size: 13px;
+    font-weight: 700; color: var(--text-heading);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .genera-fixed .pl-card-meta {
+    display: block; font-size: 11px; color: var(--text-body);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .genera-fixed .pl-card-dur {
+    flex: none; font-size: 12px; color: var(--text-body);
+    font-variant-numeric: tabular-nums;
+  }
+  .genera-fixed .pl-nav.is-empty .pl-nav-list { display: none; }
+  .genera-fixed .pl-nav .song-panel-empty { left: 16px; top: 90px; width: 408px;
+    display: none; text-align: center; }
+  .genera-fixed .pl-nav.is-empty .song-panel-empty { display: block; }
+
+  /* ---- barra strumenti: (40,543) 1840x48 ----
+     Le coordinate dei quattro elementi sono RELATIVE alla barra, come nel
+     wireframe: titolo (0,2), sottotitolo (0,30), ricerca (925,6),
+     ordinamento (1183,6). Cosi' spostare la barra li sposta tutti. */
+  .genera-fixed .pl-toolbar {
+    position: absolute; left: 40px; top: 543px; width: 1840px; height: 48px;
+  }
+  .genera-fixed .pl-toolbar > * { position: absolute; margin: 0; }
+  .genera-fixed .pl-tracks-title {
+    left: 0; top: 2px;
+    font-family: var(--font-display); font-size: 21px; font-weight: 700;
+    color: var(--text-heading);
+  }
+  .genera-fixed .pl-tracks-sub {
+    left: 0; top: 32px; font-size: 12px; color: var(--text-body);
+  }
+  .genera-fixed .pl-search {
+    left: 925px; top: 6px; width: 250px; height: 36px;
+  }
+  .genera-fixed .pl-search .text-input {
+    width: 100%; height: 36px; box-sizing: border-box; padding-left: 36px;
+  }
+  .genera-fixed .pl-search-icon {
+    position: absolute; left: 12px; top: 10px; width: 14px; height: 14px;
+    border: 1.6px solid var(--text-body); border-radius: 50%; opacity: .7;
+  }
+  .genera-fixed .pl-search-icon::after {
+    content: ''; position: absolute; left: 11px; top: 11px;
+    width: 6px; height: 1.6px; background: var(--text-body);
+    transform: rotate(45deg);
+  }
+  /* Il menu a tendina eredita da .text-input un riempimento pensato per una
+     casella di testo, e dentro 36px di altezza il testo finiva tagliato a
+     meta'. Si vedeva solo nella finestra vera: nel browser il select e'
+     disegnato dal sistema in un altro modo. Qui riempimento e interlinea
+     sono quelli di un select. */
+  .genera-fixed .pl-ordina {
+    left: 1183px; top: 6px; width: 143px; height: 36px;
+    padding: 0 8px; line-height: 34px; box-sizing: border-box;
+  }
+
+  /* ---- tabella dei brani: (40,603) 1326x446 ---- */
+  .genera-fixed .pl-table {
+    position: absolute; left: 40px; top: 603px; width: 1326px; height: 446px;
+    box-sizing: border-box; border: 1px solid var(--border-soft);
+    border-radius: var(--radius-card); background: var(--bg-card);
+    overflow: hidden;
+  }
+  .genera-fixed .pl-thead {
+    height: 35px; display: flex; align-items: center; gap: 12px;
+    padding: 0 12px; box-sizing: border-box;
+    border-bottom: 1px solid var(--border-soft);
+    font-family: var(--font-display); font-size: 11px; font-weight: 700;
+    letter-spacing: .06em; color: var(--text-body);
+  }
+  .genera-fixed .pl-th-brano { margin-left: 34px; }
+  .genera-fixed .pl-th-dur { margin-left: auto; margin-right: 330px; }
+  .genera-fixed .pl-songs {
+    height: 410px; overflow-y: auto; overflow-x: hidden;
+    display: flex; flex-direction: column;
   }
   .genera-fixed .pl-songs::-webkit-scrollbar { width: 6px; }
   .genera-fixed .pl-songs::-webkit-scrollbar-thumb {
     background: var(--border-soft); border-radius: 3px;
   }
+  /* la riga: 64 di altezza, come nel disegno */
   .genera-fixed .pl-riga {
-    display: flex; align-items: center; gap: 14px; flex: none;
-    height: 44px; padding: 0 14px; border-radius: 8px;
-    background: var(--bg-card-soft); font-size: 14px; color: var(--text-heading);
+    flex: none; height: 64px; box-sizing: border-box;
+    display: flex; align-items: center; gap: 12px; padding: 0 12px;
+    border-bottom: 1px solid var(--border-soft);
   }
-  .genera-fixed .pl-riga:hover { background: #E7F3FF; }
-  .genera-fixed .pl-riga .pl-pos {
-    font-family: var(--font-display); font-weight: 700; color: var(--text-muted);
-    width: 28px; flex: none;
+  .genera-fixed .pl-riga:hover { background: var(--bg-card-soft); }
+  .genera-fixed .pl-riga.scelta {
+    background: var(--bg-card-alt);
+    box-shadow: inset 0 0 0 1px var(--accent-blue-strong);
   }
-  .genera-fixed .pl-riga .pl-titolo {
-    flex: 1; font-family: var(--font-display); font-weight: 600;
+  .genera-fixed .pl-maniglia {
+    flex: none; width: 22px; text-align: center; cursor: grab;
+    color: var(--text-body); opacity: .5; font-size: 14px; line-height: 1;
+  }
+  .genera-fixed .pl-riga input[type=checkbox] { flex: none; width: 18px; height: 18px; }
+  .genera-fixed .pl-pos {
+    flex: none; width: 34px; font-family: var(--font-display);
+    font-size: 13px; font-weight: 700; color: var(--text-heading);
+    font-variant-numeric: tabular-nums;
+  }
+  .genera-fixed .pl-artista {
+    flex: none; width: 150px; font-size: 13px; color: var(--text-body);
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
-  .genera-fixed .pl-riga .pl-dur { color: var(--text-body); flex: none; }
+  .genera-fixed .pl-titolo {
+    flex: 1 1 auto; min-width: 0; font-family: var(--font-display);
+    font-size: 13px; font-weight: 700; color: var(--text-heading);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .genera-fixed .pl-colpi {
+    flex: none; width: 128px; display: flex; align-items: center; gap: 6px;
+    font-size: 12px; color: var(--text-body);
+  }
+  .genera-fixed .pl-colpi .pl-dot { width: 8px; height: 8px; }
+  .genera-fixed .pl-colpi.non-letto { opacity: .7; font-style: italic; }
+  .genera-fixed .pl-dur,
+  .genera-fixed .pl-bpm {
+    flex: none; width: 76px; text-align: right; font-size: 13px;
+    color: var(--text-body); font-variant-numeric: tabular-nums;
+  }
   .genera-fixed .pl-riga button {
     border: none; background: transparent; cursor: pointer; flex: none;
     width: 26px; height: 26px; border-radius: 50%;
     color: var(--accent-blue-strong); font-size: 14px; line-height: 26px;
   }
-  .genera-fixed .pl-riga button:hover { background: #DFF0FF; }
+  .genera-fixed .pl-riga button:hover { background: var(--bg-card-alt); }
   .genera-fixed .pl-riga button.pl-togli { color: var(--accent-red); }
-  .genera-fixed .pl-riga button.pl-togli:hover { background: #FFD5D6; }
   .genera-fixed .pl-riga button:disabled { color: var(--border-soft); cursor: default; background: none; }
-  .genera-fixed .pl-nota { left: 23px; top: 318px; width: 1314px; margin: 0; }
-  .genera-fixed .pl-toolkit .tk-stats { width: 600px; }
+
+  /* ---- pannello operazioni: (1405,603) 471x446 ---- */
+  .genera-fixed .pl-ops {
+    position: absolute; left: 1405px; top: 603px; width: 471px; height: 446px;
+    box-sizing: border-box; border: 1px solid var(--accent-blue-strong);
+    border-radius: var(--radius-card); background: var(--bg-card);
+  }
+  .genera-fixed .pl-ops > * { position: absolute; margin: 0; }
+  .genera-fixed .pl-ops-bar {
+    left: 16px; top: 24px; width: 439px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .genera-fixed .pl-ops-count {
+    font-family: var(--font-display); font-size: 15px; font-weight: 700;
+    color: var(--text-heading);
+  }
+  .genera-fixed .pl-ops-clear {
+    border: none; background: transparent; cursor: pointer;
+    color: var(--accent-blue-strong); font-size: 12px;
+  }
+  .genera-fixed .pl-ops-clear:hover { text-decoration: underline; }
+  /* il gruppo COPIA/SPOSTA: 439x37.5, la meta' sinistra larga 211 */
+  .genera-fixed .pl-ops-toggle {
+    left: 16px; top: 87px; width: 439px; height: 38px;
+    display: flex; border-radius: 8px; overflow: hidden;
+    border: 1px solid var(--border-soft);
+  }
+  .genera-fixed .pl-ops-toggle button {
+    flex: 1 1 0; border: none; cursor: pointer;
+    background: var(--bg-card-soft);
+    color: var(--text-body); font-family: var(--font-display);
+    font-size: 13px; font-weight: 700; letter-spacing: .06em;
+  }
+  .genera-fixed .pl-ops-toggle button.attivo {
+    background: var(--accent-blue-strong); color: #fff;
+  }
+  .genera-fixed .pl-ops-hint {
+    left: 16px; top: 136px; width: 439px; text-align: center;
+    font-family: var(--font-display); font-size: 13px; font-weight: 600;
+    color: var(--accent-blue-strong);
+  }
+  .genera-fixed .pl-ops-dest {
+    left: 16px; top: 170px; width: 439px; height: 208px;
+    overflow-y: auto; overflow-x: hidden;
+    display: flex; flex-direction: column; gap: 12px;
+  }
+  .genera-fixed .pl-ops-dest::-webkit-scrollbar { width: 7px; }
+  .genera-fixed .pl-ops-dest::-webkit-scrollbar-thumb {
+    background: var(--accent-blue-strong); border-radius: 4px;
+  }
+  .genera-fixed .pl-dest-riga {
+    flex: none; width: 423px; height: 38px; box-sizing: border-box;
+    display: flex; align-items: center; gap: 8px; padding: 0 12px;
+    border: 1px solid var(--border-soft); border-radius: 8px;
+    cursor: pointer; font-size: 13px; color: var(--text-heading);
+  }
+  .genera-fixed .pl-dest-riga:hover { border-color: var(--accent-blue-strong); }
+  .genera-fixed .pl-dest-riga input[type=radio] { flex: none; width: 14px; height: 14px; }
+  .genera-fixed .pl-dest-riga span {
+    flex: 1 1 auto; min-width: 0;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .genera-fixed .pl-ops-conferma {
+    left: 286px; top: 388px; width: 169px; height: 45px;
+    border: none; border-radius: 10px; cursor: pointer;
+    background: var(--accent-blue-strong); color: #fff;
+    font-family: var(--font-display); font-size: 15px; font-weight: 700;
+  }
+  .genera-fixed .pl-ops-conferma:disabled {
+    background: var(--border-soft); color: var(--text-body); cursor: default;
+  }
+
+  /* la nota di esito: sotto la tabella, nello spazio che resta */
+  .genera-fixed .pl-nota {
+    position: absolute; left: 40px; top: 1053px; width: 1326px; margin: 0;
+    font-size: 12px;
+  }
+
+  /* ================= disposizione impilata =================
+     Sotto i 1440px di finestra il canvas passa da 1920 a 1448 e i blocchi
+     vanno impilati. NON e' un caso di bordo: la finestra standalone del
+     Playlist Manager e' 1100x750, quindi impilata e' la forma che si vede
+     quasi sempre.
+
+     PRIMO TENTATIVO SBAGLIATO (09/09/2026): avevo tolto il posizionamento
+     assoluto (`position: static`) per lasciare che i blocchi si impilassero
+     da soli nel flusso. Il contenitore pero' resta ancorato a (0,0), quindi
+     i blocchi sono partiti da li' finendo SOPRA l'intestazione, sovrapposti
+     fra loro. Si vedeva solo guardando la pagina: le misure dicevano
+     "impilati" ed era vero, ma nel posto sbagliato.
+
+     Qui si resta sulle coordinate assolute e si cambiano solo i numeri - lo
+     stesso metodo che il resto del progetto usa gia' per questa modalita'.
+     Tutto deve stare entro 1420px di altezza, che e' quanto il canvas
+     impilato dichiara. */
+  .genera-fixed.stretta .pl-overview {
+    left: 44px; top: 250px; width: 1360px; height: 269px;
+  }
+  .genera-fixed.stretta .pl-overview .pl-nome,
+  .genera-fixed.stretta .pl-meta { width: 880px; }
+  .genera-fixed.stretta .pl-cap-value,
+  .genera-fixed.stretta .pl-cap-track,
+  .genera-fixed.stretta .pl-cap-hint { width: 1312px; }
+  .genera-fixed.stretta .pl-fact { width: 650px; }
+  .genera-fixed.stretta .pl-fact-2 { left: 686px; }
+  .genera-fixed.stretta .pl-rinomina { left: 924px; width: 412px; }
+
+  .genera-fixed.stretta .pl-nav {
+    left: 44px; top: 543px; width: 1360px; height: 200px;
+  }
+  .genera-fixed.stretta .pl-nav-list { width: 1328px; height: 120px; }
+  .genera-fixed.stretta .pl-card-row { width: 1328px; }
+
+  .genera-fixed.stretta .pl-toolbar {
+    left: 44px; top: 767px; width: 1360px;
+  }
+  .genera-fixed.stretta .pl-search { left: 900px; }
+  .genera-fixed.stretta .pl-ordina { left: 1160px; }
+
+  .genera-fixed.stretta .pl-table {
+    left: 44px; top: 839px; width: 1360px; height: 340px;
+  }
+  .genera-fixed.stretta .pl-songs { height: 304px; }
+
+  /* il pannello operazioni diventa una fascia larga: modo e conferma a
+     sinistra, destinazioni a destra, invece di una colonna alta 446 */
+  .genera-fixed.stretta .pl-ops {
+    left: 44px; top: 1203px; width: 1360px; height: 200px;
+  }
+  .genera-fixed.stretta .pl-ops-bar { width: 1328px; }
+  .genera-fixed.stretta .pl-ops-toggle { top: 52px; width: 500px; }
+  .genera-fixed.stretta .pl-ops-hint { top: 100px; width: 500px; text-align: left; }
+  .genera-fixed.stretta .pl-ops-dest {
+    left: 556px; top: 52px; width: 788px; height: 132px;
+  }
+  .genera-fixed.stretta .pl-dest-riga { width: 772px; }
+  .genera-fixed.stretta .pl-ops-conferma { left: 16px; top: 132px; }
+
+  .genera-fixed.stretta .pl-nota { left: 44px; top: 1409px; width: 1360px; }
 </style>
 </head>
 <body>
@@ -1391,74 +1755,117 @@
     </div>
     <button class="theme-switch" id="theme-switch" onclick="toggleTheme()" title="Tema chiaro/scuro"><span class="theme-switch-knob"></span></button>
   </header>
-
   <div class="section-title playlist">
-    <span class="icon"><img src="assets/icons/big_icona_correggi.svg" alt="" width="45" height="45"></span>
-    <h2>Gestione playlist installate</h2>
+    <span class="icon"><img src="assets/icons/big_icona_playlist.svg" alt="" width="45" height="45"></span>
+    <h2>Le tue playlist</h2>
   </div>
-  <!-- Questa pagina NON ha un wireframe Figma (il Playlist Manager non e'
-       mai stato disegnato): la struttura e' un'IPOTESI costruita con gli
-       stessi componenti e le stesse coordinate delle altre pagine, cosi'
-       resta coerente e sara' facile allinearla se un giorno il wireframe
-       arrivera'. Griglia riusata da Correggi:
-         card in alto     (44,338)  1360x289  -> playlist selezionata
-         pannello destro (1431,338) 440x693   -> elenco delle playlist
-         card in basso    (43,686)  1360x345  -> brani della playlist -->
+  <!-- WIREFRAME: "Playlist management", frame 118:12011 (scuro) e 117:11810
+       (chiaro), 1920x1080. Fino al 09/09/2026 questa era l'unica pagina senza
+       disegno e la struttura era un'ipotesi; adesso le coordinate qui sotto
+       sono TRASCRITTE dal Figma, non inventate:
+
+         intestazione pagina        (40,96)
+         card playlist selezionata  (40,250)   1376x269
+         elenco playlist            (1440,250)  440x269
+         barra strumenti brani      (40,543)   1840x48
+         tabella brani              (40,603)   1326x446
+         pannello operazioni        (1405,603)  471x446 -->
   <p class="section-desc">
-    Qui vedi le playlist gia' installate nella libreria di BoxVR e puoi rimetterle in ordine, togliere un brano,
-    rinominarle o eliminarle. Le modifiche sono scritte davvero sui file della libreria, con un backup automatico
-    prima di ogni scrittura.
-    <b>Tieni presente: agisce sulle playlist installate, non sui brani — per generare nuovi workout serve Genera.</b>
-  </p>
-  <p class="not-wired-note nota-dev" style="margin:4px 0 0; max-width:1301px">
-    (nota dev, non esiste un wireframe per questa pagina) Riusa <code>boxvr_playlist_manager</code>, lo stesso
-    modulo dell'exe gia' distribuito - nessuna riscrittura della logica.
+    Visualizza i brani, modifica l'ordine e organizza ogni workout. Seleziona uno o più brani per copiarli o
+    spostarli in un'altra playlist in modo sicuro.
   </p>
 
   <div class="genera-layout">
-    <aside class="song-panel" id="song-panel">
-      <div class="song-panel-header">
-        <span class="song-count" id="pl-count">caricamento…</span>
-        <button class="btn-clear" onclick="apriBackup()">Backup 🗂</button>
+
+    <!-- ============ card della playlist selezionata ============ -->
+    <div class="pl-overview" id="pl-overview">
+      <span class="pl-eyebrow">PLAYLIST SELEZIONATA</span>
+      <h3 class="pl-nome" id="pl-nome">Seleziona una playlist…</h3>
+      <p class="pl-meta" id="pl-meta">—</p>
+
+      <span class="pl-cap-label">Capacità playlist</span>
+      <span class="pl-cap-value" id="pl-cap-value">—</span>
+      <div class="pl-cap-track"><div class="pl-cap-fill" id="pl-cap-fill"></div></div>
+      <span class="pl-cap-hint">Trascina i brani per riordinarli oppure usa Copia e Sposta.</span>
+
+      <div class="pl-fact pl-fact-1">
+        <span class="pl-dot"></span><span id="pl-stato">—</span>
       </div>
-      <div class="song-list" id="playlist-list"></div>
+      <div class="pl-fact pl-fact-2">
+        <span class="pl-clock" aria-hidden="true"></span><span id="pl-durata-tot">—</span>
+      </div>
+
+      <!-- Il nome si modifica qui: il wireframe non disegna la rinomina, ma
+           toglierla sarebbe togliere una funzione che c'era. Sta nella
+           fascia libera a destra della card, dove il disegno non mette
+           niente. -->
+      <div class="pl-rinomina">
+        <input class="text-input" id="pl-name-input" aria-label="Nome playlist" placeholder="Nome playlist">
+        <button class="btn-secondary" onclick="rinominaPlaylist()">Rinomina</button>
+        <button class="btn-pericolo" onclick="eliminaPlaylist()">Elimina playlist</button>
+      </div>
+    </div>
+
+    <!-- ============ elenco di tutte le playlist ============ -->
+    <aside class="pl-nav" id="song-panel">
+      <h3 class="pl-nav-title">Tutte le playlist</h3>
+      <span class="pl-nav-count" id="pl-count">caricamento…</span>
+      <button class="pl-nav-backup" onclick="apriBackup()" title="Apri la cartella dei backup">Backup 🗂</button>
+      <div class="pl-nav-list" id="playlist-list"></div>
       <div class="song-panel-empty" id="song-panel-empty">
         <img src="assets/icons/empty_folder.svg" alt="" width="60" height="60">
         <p>Nessuna playlist installata nella libreria di BoxVR.</p>
       </div>
     </aside>
 
-    <main>
-      <h3 class="block-title">Playlist selezionata</h3>
-      <div class="preview-card pl-card">
-        <div class="pv-title">
-          <span class="idx" id="pl-idx">—</span>
-          <span class="artist" id="pl-brani">—</span>
-          <span class="pv-name" id="pl-nome">Seleziona una playlist…</span>
-        </div>
-        <div class="pl-durata" id="pl-durata">—</div>
-        <div class="pl-azioni">
-          <input class="text-input pl-nome-input" id="pl-name-input" aria-label="Nome playlist" placeholder="Nome playlist">
-          <button class="btn-secondary" onclick="rinominaPlaylist()">Rinomina</button>
-          <button class="btn-pericolo" onclick="eliminaPlaylist()">Elimina playlist</button>
-        </div>
-        <!-- striscia dei brani: stessa mini-struttura dell'anteprima, ma qui
-             ogni banda e' un brano, larga quanto la sua durata -->
-        <div class="mini-structure-label">Composizione della playlist <span id="pl-mix-legenda"></span></div>
-        <div class="mini-structure" id="pl-strip"></div>
-        <audio id="pl-audio" preload="none"></audio>
+    <!-- ============ barra strumenti dei brani ============
+         Un blocco solo, come il frame "Toolbar" (1840x48) del wireframe.
+         Tenerli quattro elementi sciolti funzionava a schermo largo, ma
+         nella disposizione impilata (finestra sotto i 1440) non si sarebbero
+         potuti spostare insieme. -->
+    <div class="pl-toolbar">
+      <h3 class="pl-tracks-title">Brani della playlist</h3>
+      <span class="pl-tracks-sub" id="pl-tracks-sub">—</span>
+      <div class="pl-search">
+        <span class="pl-search-icon" aria-hidden="true"></span>
+        <input class="text-input" id="pl-cerca" placeholder="Cerca nei brani" aria-label="Cerca nei brani"
+               oninput="filtraBrani(this.value)">
       </div>
-    </main>
-
-    <h3 class="block-title toolkit-title">Brani della playlist</h3>
-    <div class="toolkit-card pl-toolkit">
-      <p class="tk-stats" id="pl-stats">
-        <span>Brani: <b id="pl-n">0</b></span>
-        <span>Durata totale: <b id="pl-tot">—</b></span>
-      </p>
-      <div class="pl-songs" id="pl-songs"></div>
-      <p class="pl-nota not-wired-note" id="pl-nota"></p>
+      <select class="text-input pl-ordina" id="pl-ordina" aria-label="Ordina i brani" onchange="ordinaBrani(this.value)">
+        <option value="posizione">Ordina: posizione</option>
+        <option value="nome">Ordina: nome</option>
+        <option value="durata">Ordina: durata</option>
+        <option value="bpm">Ordina: BPM</option>
+      </select>
     </div>
+
+    <!-- ============ tabella dei brani ============ -->
+    <div class="pl-table" id="pl-table">
+      <div class="pl-thead">
+        <input type="checkbox" id="pl-tutti" aria-label="Seleziona tutti" onchange="selezionaTutti(this.checked)">
+        <span class="pl-th-brano">BRANO</span>
+        <span class="pl-th-dur">DURATA</span>
+      </div>
+      <div class="pl-songs" id="pl-songs"></div>
+    </div>
+
+    <!-- ============ pannello operazioni ============ -->
+    <div class="pl-ops" id="pl-ops">
+      <div class="pl-ops-bar">
+        <span class="pl-ops-count" id="pl-sel-count">Nessun brano selezionato</span>
+        <button class="pl-ops-clear" onclick="selezionaTutti(false)">Deseleziona</button>
+      </div>
+      <div class="pl-ops-toggle" role="group" aria-label="Copia o sposta">
+        <button id="pl-modo-copia" class="attivo" onclick="scegliModo('copia')">COPIA</button>
+        <button id="pl-modo-sposta" onclick="scegliModo('sposta')">SPOSTA</button>
+      </div>
+      <span class="pl-ops-hint">Seleziona una playlist</span>
+      <div class="pl-ops-dest" id="pl-dest"></div>
+      <button class="pl-ops-conferma" id="pl-conferma" onclick="confermaOperazione()">Conferma ›</button>
+    </div>
+
+    <p class="pl-nota not-wired-note" id="pl-nota"></p>
+    <audio id="pl-audio" preload="none"></audio>
   </div>
 
 </div>
@@ -1484,6 +1891,97 @@
   // Tkinter, non una seconda versione inventata. Le altre sono traduzioni
   // dei testi del wireframe, che su Figma esiste solo in italiano.
   const TRAD = {
+    // ---- manopole di densita e serie (19/09) ----
+    'Quanti colpi al minuto vuoi, punto. A zero comandano i tre preset qui sopra; sopra lo zero vince questo e i preset vengono ignorati. Il tool aggiunge o toglie colpi distribuendoli in modo uniforme sul brano e rifa\' il controllo di giocabilita\': se il numero chiesto non e\' eseguibile, ci si ferma al massimo che lo e\'.': 'How many punches per minute you want, full stop. At zero the three presets above are in charge; above zero this one wins and the presets are ignored. The tool adds or removes punches spreading them evenly over the track and re-runs the playability check: if the number you asked for is not playable, it stops at the highest one that is.',
+    'Quanti colpi al massimo puo\' avere una serie di diretti in rapida successione. Vale sia per le serie a lati alternati sia per quelle che restano sullo stesso braccio.': 'How many punches a run of straights in quick succession can have at most. It applies both to runs that alternate sides and to runs that stay on the same arm.',
+    'La distanza fra un colpo e il successivo DENTRO una serie di diretti, in millisecondi. A zero la serie usa un beat pieno, come ha sempre fatto. Sopra lo zero comanda questo numero, e solo dentro le serie: possono cosi\' correre piu\' fitte del resto della coreografia, perche\' due diretti di fila si prendono molto piu\' facilmente di due mosse qualsiasi.': 'The distance between one punch and the next INSIDE a run of straights, in milliseconds. At zero the run uses a full beat, as it always has. Above zero this number is in charge, and only inside runs: they can then go tighter than the rest of the choreography, because two straights in a row are far easier to catch than two arbitrary moves.',
+    'Lo spazio fra uno scudo e uno squat consecutivi: sono due movimenti del corpo in direzioni opposte, e nel repertorio non capitano mai vicini.': 'The room between a shield and a squat back to back: they are two body movements in opposite directions, and in the repertoire they never come close together.',
+    'Densita\', silenzi e serie di diretti': 'Density, silences and runs of straights',
+    'Il numero di colpi lo decidi tu, e i preset si fanno da parte. Le serie di diretti hanno regole loro, perche\' due colpi dritti di fila si prendono molto piu\' facilmente di due mosse qualsiasi. I silenzi sono la faccia opposta: quanto a lungo il brano puo\' tacere, e quante volte.': 'You decide the number of punches, and the presets step aside. Runs of straights have rules of their own, because two straight punches in a row are far easier to catch than two arbitrary moves.',
+    // ---- pezzi di frasi composte a runtime (Playlist) ----
+    'ultima modifica': 'last edited',
+    'Durata totale': 'Total length',
+    'totali': 'total',
+    'di colpi': 'punches',
+    'giorni fa': 'days ago',
+    // ---- parole contate (conConteggio) ----
+    'selezionato': 'selected',
+    'selezionati': 'selected',
+    'brano selezionato': 'track selected',
+    'brani selezionati': 'tracks selected',
+    // ---- Playlist Manager rifatto sul wireframe (09/09) ----
+    'Le tue playlist': 'Your playlists',
+    'Visualizza i brani, modifica l\'ordine e organizza ogni workout. Seleziona uno o più brani per copiarli o spostarli in un\'altra playlist in modo sicuro.': 'Browse the tracks, change the order and organise every workout. Select one or more tracks to copy or move them into another playlist safely.',
+    'PLAYLIST SELEZIONATA': 'SELECTED PLAYLIST',
+    'Capacità playlist': 'Playlist length',
+    'Trascina i brani per riordinarli oppure usa Copia e Sposta.': 'Drag the tracks to reorder them, or use Copy and Move.',
+    'Pronta per il workout': 'Ready for the workout',
+    'Playlist vuota': 'Empty playlist',
+    'Sessione breve': 'Short session',
+    'Esercizio moderato': 'Moderate workout',
+    'Sessione lunga': 'Long session',
+    'oggi': 'today',
+    'ieri': 'yesterday',
+    'Tutte le playlist': 'All playlists',
+    'playlist attiva': 'active playlist',
+    'Apri la cartella dei backup': 'Open the backup folder',
+    'Cerca nei brani': 'Search the tracks',
+    'Ordina i brani': 'Sort the tracks',
+    'Ordina: posizione': 'Sort: position',
+    'Ordina: nome': 'Sort: name',
+    'Ordina: durata': 'Sort: duration',
+    'Ordina: BPM': 'Sort: BPM',
+    'Seleziona tutti': 'Select all',
+    'BRANO': 'TRACK',
+    'DURATA': 'DURATION',
+    'analisi non riuscita': 'analysis failed',
+    'Copia o sposta': 'Copy or move',
+    'COPIA': 'COPY',
+    'SPOSTA': 'MOVE',
+    'Nessun brano selezionato': 'No track selected',
+    'Deseleziona': 'Clear selection',
+    'Seleziona una playlist': 'Pick a playlist',
+    'Conferma ›': 'Confirm ›',
+    'Non c\'è un\'altra playlist dove metterli.': 'There is no other playlist to put them in.',
+    // ---- Testi della pagina Playlist rimasti indietro ----
+    'caricamento…': 'loading…',
+    'Tieni presente: agisce sulle playlist installate, non sui brani — per generare nuovi workout serve Genera.': 'Keep in mind: it acts on the installed playlists, not on the tracks — to generate new workouts you need Genera.',
+    'Qui vedi le playlist gia\' installate nella libreria di BoxVR e puoi rimetterle in ordine, togliere un brano, copiarlo o spostarlo in un\'altra playlist, rinominarle o eliminarle. Un brano che cambia playlist si porta dietro la sua coreografia. Le modifiche sono scritte davvero sui file della libreria, con un backup automatico prima di ogni scrittura.': 'Here you can see the playlists already installed in your BoxVR library and reorder them, remove a track, copy or move it to another playlist, rename them or delete them. A track that changes playlist takes its choreography with it. Changes are really written to the library files, with an automatic backup before every write.',
+    // ---- Spostare i brani fra playlist (09/09) ----
+    'Playlist': 'Playlist',
+    'Copia e sposta verso': 'Copy and move to',
+    'Copia nella playlist scelta qui sopra': 'Copy into the playlist picked above',
+    'Sposta nella playlist scelta qui sopra': 'Move into the playlist picked above',
+    'Non c\'è un\'altra playlist dove metterlo.': 'There is no other playlist to put it in.',
+    '(senza nome)': '(no name)',
+    // ---- I colori dei bersagli e le due card dell'hub ----
+    'Colori dei bersagli': 'Target colours',
+    'Scegli il colore dei colpi sinistro e destro. Vale per\n      guantoni, bersagli, ostacoli e l\'effetto quando colpisci.': 'Pick the colour of the left and right punches. It applies to gloves, cues, obstacles and the effect when you hit.',
+    'Cambia i colori ›': 'Change the colours ›',
+    'Playlist installate': 'Installed playlists',
+    'Guarda, rinomina ed elimina le playlist che hai già\n      messo dentro BoxVR.': 'View, rename and delete the playlists you have already put into BoxVR.',
+    'Gestisci le playlist ›': 'Manage the playlists ›',
+    'Il gioco ha due tavolozze, quelle che scegli sotto\n      Glove Color. Le puoi riscrivere tutte e due: i colori valgono per\n      guantoni, bersagli, ostacoli e l\'effetto quando colpisci.': 'The game has two palettes — the ones you pick under Glove Color. You can rewrite both: the colours apply to gloves, cues, obstacles and the effect when you hit.',
+    'Colpo sinistro': 'Left punch',
+    'Colpo destro': 'Right punch',
+    'Ostacoli': 'Obstacles',
+    '(automatico)': '(automatic)',
+    '(manuale)': '(manual)',
+    'Tutti i colori': 'All the colours',
+    'Rimetti questa com\'era': 'Reset this one',
+    'Rimetti tutte': 'Reset both',
+    'Applica al gioco': 'Apply to the game',
+    'Sinistro, ombra': 'Left, shade',
+    'Destro, ombra': 'Right, shade',
+    'Ostacoli, ombra': 'Obstacles, shade',
+    'Colpo sbagliato': 'Bad hit',
+    'Centro del bersaglio': 'Cue centre',
+    'Torna al colore calcolato': 'Back to the calculated colour',
+    'Squat e schivata non seguono la tavolozza scelta in gioco: il gioco non gliela applica mai, quindi il tool scrive il loro colore a parte. Se cambi tavolozza da BoxVR, quei due restano come li hai messi qui.': 'Squats and dodges do not follow the palette you pick in game: the game never applies it to them, so the tool writes their colour separately. If you switch palette from BoxVR, those two stay as you set them here.',
+    'non riesco a leggere i colori del gioco': 'cannot read the game colours',
+    'colore non valido': 'invalid colour',
+    'non applicato': 'not applied',
+    'non ripristinato': 'not restored',
     // ---- Il pannello di tuning ----
     // Nomi e descrizioni dei valori arrivano da tuning.py, che li
     // scrive in italiano; i tre gruppi e i comandi stanno qui nel
@@ -1508,6 +2006,18 @@
     'respiro prima di uno swing': 'breathing room before a swing',
     'Lo spazio che deve esserci PRIMA di un gancio o di un montante, qualunque sia il colpo che lo precede. Caricare uno swing vuole spazio quanto recuperarci: guardando solo il colpo di prima, un gancio subito dopo un diretto passava e nessuno slider lo allontanava (segnalato l\'08/09). Nel repertorio ufficiale il minimo e\' 1 beat pieno, uguale sullo stesso braccio (8 casi) e sull\'altro (141).': 'The space there must be BEFORE a hook or an uppercut, whatever the hit before it is. Loading a swing takes as much room as recovering from one: by looking only at the previous hit, a hook right after a straight got through and no slider could push it away (reported on 08/09). In the official repertoire the minimum is a full beat, the same on the same arm (8 cases) and on the other (141).',
     'respiro attorno schivata': 'breathing room around a dodge',
+    'respiro fra scudo e squat': 'breathing room between shield and squat',
+    'colpi al minuto forzati': 'hits per minute, forced',
+    'serie di diretti massima': 'longest run of straights',
+    'respiro dentro la serie ms': 'breathing room inside a run, ms',
+    'respiro fra scudo e pugno ms': 'breathing room between shield and punch, ms',
+    'silenzio massimo battute': 'longest silence, in beats',
+    'distanza minima fra scudi s': 'shortest distance between shields, s',
+    'Quanti SECONDI almeno fra uno scudo e il successivo, perche\' si vedano tutti e due. Nel gioco due scudi nascono nello stesso punto e viaggiano in fila: quello davanti copre quello dietro, che compare solo quando colpisci il primo. Il volo dura due secondi (letto nel codice: travelTimeBase 2.0 meno travelTimeCue), quindi sotto quella distanza i due sono nel corridoio insieme. A zero il controllo e\' spento e si torna al comportamento del gioco, dove il 37% delle coppie di scudi sta sotto i due secondi. Lo scudo di troppo viene tolto, non spostato.': 'How many SECONDS at least between one shield and the next, so that both can be seen. In the game two shields are born at the same spot and travel in single file: the front one hides the one behind, which only shows up once you hit the first. The flight lasts two seconds (read in the code: travelTimeBase 2.0 minus travelTimeCue), so any closer and both are in the corridor together. At zero the check is off and you get the game\'s own behaviour, where 37% of consecutive shield pairs are under two seconds. The extra shield is removed, not moved.',
+    'silenzi ammessi': 'silences allowed',
+    'Quanti MILLISECONDI almeno fra uno scudo e un pugno, in tutte e due le direzioni. Vale insieme al respiro minimo in battute: comanda il piu\' severo dei due. Serve perche\' mezzo beat non dura sempre uguale - a 176 bpm sono 165 ms, e in VR lo scudo che diventa diretto a quella distanza non si fa. Misurato su 9103 transizioni ufficiali: il gioco non scende mai sotto i 204 ms, e per uscire dallo scudo verso un pugno mai sotto i 286. A zero la manopola e\' spenta e comanda la sola regola in battute.': 'How many MILLISECONDS at least between a shield and a punch, in both directions. It applies alongside the minimum breathing room in beats: the stricter of the two wins. It exists because half a beat is not always the same length - at 176 bpm it is 165 ms, and in VR a shield turning into a straight that close cannot be done. Measured over 9103 official transitions: the game never goes below 204 ms, and never below 286 ms to come out of a shield into a punch. At zero this knob is off and the rule in beats is the only one.',
+    'Quante battute di fila possono passare senza nessun colpo. Oltre questo numero e\' un silenzio, e viene riempito con diretti finche\' non rientra. A zero la manopola e\' spenta e il brano puo\' tacere quanto vuole. Misurato sui workout gia\' installati: meta\' dei brani ha almeno un buco oltre le otto battute, e il peggiore ne dura sessantasei, cioe\' ventidue secondi in mezzo al brano.': 'How many beats in a row can go by with no hit at all. Past that number it is a silence, and it gets filled with straights until it fits again. At zero this knob is off and the track may stay quiet for as long as it likes. Measured on the workouts already installed: half the tracks have at least one gap longer than eight beats, and the worst runs sixty-six, that is twenty-two seconds in the middle of the track.',
+    'Quanti silenzi oltre quel tetto si accetta di lasciare intatti. Non sono i primi che capitano: restano i piu\' giustificati dalla musica, cioe\' quelli che cadono nei punti a energia piu\' bassa. A zero non ne sopravvive nessuno; a uno resta la pausa vera del brano, che quasi ogni pezzo ha, e cadono tutte le altre.': 'How many silences past that cap you accept leaving untouched. Not the first ones that turn up: the ones that survive are the ones the music justifies, that is the ones falling where the energy is lowest. At zero none survives; at one the track keeps its real pause, which almost every piece has, and all the others go.',
     'Lo spazio libero prima e dopo una schivata. Tutte e dieci le schivate del repertorio ne hanno almeno un beat.': 'The clear space before and after a dodge. All ten dodges in the repertoire have at least one beat of it.',
     'spostamento massimo': 'maximum shift',
     'Di quanto una mossa puo\' essere spostata in avanti per rispettare le distanze prima di essere scartata. Spostare conserva il colpo, scartare lo perde.': 'How far a move may be pushed forward to respect the spacing before it is dropped instead. Shifting keeps the hit, dropping loses it.',
@@ -2501,6 +3011,11 @@
   // Qui solo la logica di questa pagina, appoggiata alle API gia' esistenti
   // di playlist_real/app.py (che a loro volta riusano boxvr_playlist_manager,
   // lo stesso modulo dell'exe gia' distribuito).
+  //
+  // Riscritta il 09/09/2026 sul wireframe "Playlist management": selezione
+  // multipla con caselle, pannello operazioni con COPIA/SPOSTA e una sola
+  // conferma. Il riordino con le frecce resta, ma non e' piu' l'unica cosa
+  // che si puo' fare a un brano.
 
   let confirmingRemoveId = null;
   const sidecarState = null;
@@ -2509,6 +3024,23 @@
   const TOOLTIPS = {};
 
   let playlists = [], corrente = null;
+  // La selezione e' fatta di TRACK_ID, non di posizioni: ordinando o
+  // filtrando la lista le posizioni cambiano sotto i piedi, e una selezione
+  // per indice finirebbe per operare su un brano diverso da quello spuntato.
+  let scelti = new Set();
+  let modo = 'copia';
+  let destinazione = null;
+  let filtro = '', ordine = 'posizione';
+
+
+  // Le frasi COMPOSTE a runtime ("ultima modifica ieri", "Durata totale
+  // 30:00") non sono nodi di testo interi: il dizionario aggancia il testo
+  // di un nodo, e qui il nodo e' meta' fissa e meta' variabile. Restavano
+  // in italiano con l'interfaccia in inglese - si vedeva nella finestra
+  // vera il 09/09. Si traduce il pezzo fisso, e si compone dopo.
+  function tr(testo) {
+    return (_lingua === 'en' && TRAD[testo]) ? TRAD[testo] : testo;
+  }
 
   function durata(sec) {
     sec = Math.round(sec || 0);
@@ -2516,15 +3048,25 @@
     return m + ':' + String(s).padStart(2, '0');
   }
 
-  function rigaPlaylistHtml(p, i) {
+  function durataLunga(sec) {
+    sec = Math.round(sec || 0);
+    const m = Math.floor(sec / 60), s = sec % 60;
+    return m + ' min ' + s + ' sec';
+  }
+
+  // ---------------------------------------------------------- elenco
+  function rigaPlaylistHtml(p) {
+    const attiva = corrente && p.path === corrente.path;
     return `
-      <div class="song-row" data-path="${perAttributo(p.path)}" role="button" tabindex="0"
-           onkeydown="attivaConTastiera(event)"
+      <div class="pl-card-row${attiva ? ' selected' : ''}" data-path="${perAttributo(p.path)}"
+           role="button" tabindex="0" onkeydown="attivaConTastiera(event)"
            onclick="apriPlaylist(this.dataset.path)">
-        <div class="row-top"><span class="idx">${String(i + 1).padStart(2, '0')}</span>
-          <span>${p.num_songs} brani</span>
-          <span class="bpm"><span class="bpm-status">${durata(p.duration)}</span></span></div>
-        <div class="row-bottom"><span class="track-name">${p.workout_name || '(senza nome)'}</span></div>
+        <span class="pl-card-icon"><img src="assets/icons/big_icona_playlist.svg" alt=""></span>
+        <span class="pl-card-testi">
+          <span class="pl-card-nome">${p.workout_name || '(senza nome)'}</span>
+          <span class="pl-card-meta">${conConteggio(p.num_songs, 'brano', 'brani')}${attiva ? ' · ' + tr('playlist attiva') : ''}</span>
+        </span>
+        <span class="pl-card-dur">${durata(p.duration)}</span>
       </div>`;
   }
 
@@ -2532,10 +3074,13 @@
     playlists = await api().list_playlists();
     const vuoto = playlists.length === 0;
     document.getElementById('song-panel').classList.toggle('is-empty', vuoto);
+    const brani = playlists.reduce((n, p) => n + (p.num_songs || 0), 0);
     document.getElementById('pl-count').textContent =
-      conConteggio(playlists.length, 'playlist installata', 'playlist installate');
+      conConteggio(playlists.length, 'playlist', 'playlist') + ' · ' +
+      conConteggio(brani, 'brano', 'brani');
     document.getElementById('playlist-list').innerHTML =
       playlists.map(rigaPlaylistHtml).join('');
+    renderDestinazioni();
     if (!vuoto && !corrente) apriPlaylist(playlists[0].path);
   }
   window.caricaElenco = caricaElenco;
@@ -2544,86 +3089,193 @@
     const r = await api().get_playlist(path);
     if (!r.ok) { nota(r.error); return; }
     corrente = r;
-    document.querySelectorAll('.song-row').forEach(x =>
-      x.classList.toggle('selected', x.dataset.path === path));
-    const i = playlists.findIndex(p => p.path === path);
-    document.getElementById('pl-idx').textContent = String(i + 1).padStart(2, '0');
+    scelti.clear();
+    destinazione = null;
+    document.getElementById('playlist-list').innerHTML =
+      playlists.map(rigaPlaylistHtml).join('');
     document.getElementById('pl-nome').textContent = r.workout_name || '(senza nome)';
-    document.getElementById('pl-brani').textContent = conConteggio(r.songs.length, 'brano', 'brani');
-    // etichetta e valore in due nodi: "Durata totale: 2:58" come stringa
-    // unica non e' traducibile (il valore cambia a ogni playlist)
-    document.getElementById('pl-durata').innerHTML =
-      '<span>Durata totale:</span> ' + durata(r.duration);
+    document.getElementById('pl-meta').textContent =
+      conConteggio(r.songs.length, 'brano', 'brani') + ' · ' +
+      durataLunga(r.duration) +
+      (r.modificata ? ' · ' + tr('ultima modifica') + ' ' + tr(r.modificata) : '');
     document.getElementById('pl-name-input').value = r.workout_name || '';
+    const f = r.fascia || {};
+    document.getElementById('pl-cap-value').textContent =
+      conConteggio(r.songs.length, 'brano', 'brani') + ' - ' + tr(f.nome || '');
+    document.getElementById('pl-cap-fill').style.width = (f.percento || 0) + '%';
+    document.getElementById('pl-stato').textContent =
+      tr(r.songs.length ? 'Pronta per il workout' : 'Playlist vuota');
+    document.getElementById('pl-durata-tot').textContent =
+      tr('Durata totale') + ' ' + durata(r.duration);
+    renderDestinazioni();
     renderBrani();
     nota('');
   }
   window.apriPlaylist = apriPlaylist;
 
+  // ---------------------------------------------------------- brani
+  // L'ordine e il filtro NON toccano il file: cambiano solo cosa si vede.
+  // Per questo ogni riga porta con se' la propria posizione vera, che e'
+  // quella che va al backend.
+  function braniDaMostrare() {
+    const tutti = (corrente && corrente.songs) || [];
+    const q = filtro.trim().toLowerCase();
+    let out = tutti.map((s, i) => Object.assign({}, s, {vera: i}));
+    if (q) out = out.filter(s => ((s.title || '') + ' ' + (s.artist || '') + ' ' +
+                              (s.display_name || s.track_id || '')).toLowerCase().includes(q));
+    if (ordine === 'nome') out.sort((a, b) => (a.title || a.display_name || '')
+      .localeCompare(b.title || b.display_name || ''));
+    else if (ordine === 'durata') out.sort((a, b) => (b.duration || 0) - (a.duration || 0));
+    else if (ordine === 'bpm') out.sort((a, b) => (b.bpm || 0) - (a.bpm || 0));
+    return out;
+  }
+
+  function colpiHtml(s) {
+    if (!s.analizzabile) return '<span class="pl-colpi non-letto">' + tr('analisi non riuscita') + '</span>';
+    if (s.punch_pct === null || s.punch_pct === undefined) return '<span class="pl-colpi"></span>';
+    return `<span class="pl-colpi"><span class="pl-dot"></span>${s.punch_pct}% ${tr('di colpi')}</span>`;
+  }
+
   function renderBrani() {
-    const songs = corrente.songs || [];
-    document.getElementById('pl-n').textContent = songs.length;
-    document.getElementById('pl-tot').textContent = durata(corrente.duration);
-    document.getElementById('pl-songs').innerHTML = songs.map((s, i) => `
-      <div class="pl-riga">
-        <span class="pl-pos">${String(i + 1).padStart(2, '0')}</span>
-        <button class="pl-ascolta" id="pl-ascolta-${i}" title="Ascolta questo brano"
-                onclick="ascolta(${i})">&#9654;</button>
-        <span class="pl-titolo">${s.display_name || s.track_id}</span>
+    const righe = braniDaMostrare();
+    const tutti = (corrente && corrente.songs) || [];
+    document.getElementById('pl-songs').innerHTML = righe.map(s => `
+      <div class="pl-riga${scelti.has(s.track_id) ? ' scelta' : ''}">
+        <span class="pl-maniglia" aria-hidden="true">&#8942;&#8942;</span>
+        <input type="checkbox" ${scelti.has(s.track_id) ? 'checked' : ''}
+               aria-label="Seleziona ${perAttributo(s.title || s.display_name || s.track_id)}"
+               data-tid="${perAttributo(s.track_id)}" onchange="scegliBrano(this)">
+        <span class="pl-pos">${String(s.vera + 1).padStart(2, '0')}</span>
+        <span class="pl-artista">${s.artist || ''}</span>
+        <span class="pl-titolo">${s.title || s.display_name || s.track_id}</span>
+        ${colpiHtml(s)}
         <span class="pl-dur">${durata(s.duration)}</span>
-        <button title="Sposta su" onclick="sposta(${i}, ${i - 1})" ${i === 0 ? 'disabled' : ''}>&uarr;</button>
-        <button title="Sposta giù" onclick="sposta(${i}, ${i + 1})" ${i === songs.length - 1 ? 'disabled' : ''}>&darr;</button>
-        <button class="pl-togli" title="Togli dalla playlist" onclick="togli(${i})">&#10005;</button>
+        <span class="pl-bpm">${s.bpm ? Math.round(s.bpm) + ' BPM' : '—'}</span>
+        <button class="pl-ascolta" title="Ascolta questo brano" onclick="ascolta(${s.vera})">&#9654;</button>
+        <button title="Sposta su" onclick="sposta(${s.vera}, ${s.vera - 1})" ${s.vera === 0 ? 'disabled' : ''}>&uarr;</button>
+        <button title="Sposta giù" onclick="sposta(${s.vera}, ${s.vera + 1})" ${s.vera === tutti.length - 1 ? 'disabled' : ''}>&darr;</button>
+        <button class="pl-togli" title="Togli dalla playlist" onclick="togli(${s.vera})">&#10005;</button>
       </div>`).join('');
-    renderComposizione();
+    const casella = document.getElementById('pl-tutti');
+    if (casella) casella.checked = tutti.length > 0 && scelti.size === tutti.length;
+    aggiornaConteggi();
   }
 
-  // La striscia mostra COM'E' FATTA la playlist: quanta parte e' silenzio,
-  // leggera, solo pugni, mista. Prima coloravano i brani a rotazione
-  // (classi[i % 4]) - sembrava un'informazione e non lo era: il colore non
-  // diceva niente sul brano che stava sotto.
-  // Le percentuali sono pesate sul TEMPO e arrivano dal backend, che le
-  // legge dai trackdata veri della libreria.
-  // Nei tooltip il nome della fase e' dentro un ATTRIBUTO, e li' il
-  // meccanismo generale non arriva: un attributo non e' un nodo di testo.
-  // Quindi la traduzione la si chiede qui, al dizionario gia' caricato.
-  function nomeFase(k) {
-    const it = NOMI_FASE[k] || k;
-    return (_lingua === 'en' && TRAD[it]) ? TRAD[it] : it;
+  function filtraBrani(v) { filtro = v || ''; renderBrani(); }
+  window.filtraBrani = filtraBrani;
+
+  function ordinaBrani(v) { ordine = v || 'posizione'; renderBrani(); }
+  window.ordinaBrani = ordinaBrani;
+
+  // La casella si passa INTERA, non il suo track_id dentro le virgolette di
+  // un gestore: un apostrofo nell'id romperebbe il gestore, e un id lo puo'
+  // contenere. Il valore viaggia in un attributo, dove non e' codice.
+  function scegliBrano(casella) {
+    const id = casella.dataset.tid;
+    if (casella.checked) scelti.add(id); else scelti.delete(id);
+    // NON si ridisegna la lista: ricostruirla a ogni spunta butta via lo
+    // scorrimento (in una playlist lunga si torna in cima a ogni casella) e
+    // sostituisce le caselle mentre le si sta usando. Si aggiorna solo la
+    // riga toccata e i due contatori.
+    const riga = casella.closest('.pl-riga');
+    if (riga) riga.classList.toggle('scelta', casella.checked);
+    const tutte = document.querySelectorAll('.pl-riga input[type=checkbox]');
+    const testa = document.getElementById('pl-tutti');
+    if (testa) testa.checked = tutte.length > 0 &&
+      Array.prototype.every.call(tutte, c => c.checked);
+    aggiornaConteggi();
   }
+  window.scegliBrano = scegliBrano;
 
-  const NOMI_FASE = {silenzio: 'Silenzio', leggero: 'Leggero',
-                     pugni: 'Solo pugni', misto: 'Misto',
-                     non_coperto: 'Senza fasi'};
+  function selezionaTutti(acceso) {
+    scelti.clear();
+    // solo quelli VISIBILI: con un filtro attivo, "seleziona tutti" che
+    // prendesse anche i brani nascosti opererebbe su roba che non si vede
+    if (acceso) braniDaMostrare().forEach(s => scelti.add(s.track_id));
+    renderBrani();
+  }
+  window.selezionaTutti = selezionaTutti;
 
-  function renderComposizione() {
-    const mix = (corrente && corrente.phase_mix) || {};
-    const strip = document.getElementById('pl-strip');
-    const legenda = document.getElementById('pl-mix-legenda');
-    const voci = ['silenzio', 'leggero', 'pugni', 'misto', 'non_coperto']
-      .map(k => [k, mix[k] || 0]).filter(([, v]) => v > 0);
-    if (!voci.length) {
-      strip.innerHTML = '';
-      if (legenda) legenda.textContent = '';
+  // ---------------------------------------------------------- operazioni
+  function renderDestinazioni() {
+    const box = document.getElementById('pl-dest');
+    if (!box) return;
+    const altre = playlists.filter(p => !corrente || p.path !== corrente.path);
+    if (!altre.length) {
+      box.innerHTML = '<p class="pl-ops-vuoto">Non c\'è un\'altra playlist dove metterli.</p>';
       return;
     }
-    strip.innerHTML = voci.map(([k, v]) =>
-      `<div class="seg ${k === 'non_coperto' ? 'silenzio' : k}"
-            style="flex-grow:${v}${k === 'non_coperto' ? ';opacity:.45' : ''}"
-            title="${nomeFase(k)} — ${v}%"></div>`).join('');
-    if (legenda) {
-      // Ogni nome di fase e' un nodo suo: un'unica stringa composta
-      // ("Leggero 11.8%, Solo pugni 54.3%...") non sarebbe traducibile,
-      // perche' come voce di dizionario non puo' esistere - contiene
-      // numeri che cambiano a ogni playlist.
-      legenda.innerHTML = '— ' + voci.map(([k, v]) =>
-        `<span>${NOMI_FASE[k]}</span> ${v}%`).join(', ');
-    }
+    box.innerHTML = altre.map(p => `
+      <label class="pl-dest-riga">
+        <input type="radio" name="pl-dest-scelta" value="${perAttributo(p.path)}"
+               ${destinazione === p.path ? 'checked' : ''}
+               onchange="scegliDestinazione(this.value)">
+        <span>${p.workout_name || '(senza nome)'} · ${conConteggio(p.num_songs, 'brano', 'brani')}</span>
+      </label>`).join('');
   }
 
-  // Ascolto di un singolo brano. Il wav sta nella libreria del gioco, che
-  // NON viene toccata: il backend ne fa una copia nella cartella di
-  // servizio solo quando serve davvero.
+  function scegliDestinazione(path) { destinazione = path; aggiornaOperazioni(); }
+  window.scegliDestinazione = scegliDestinazione;
+
+  function scegliModo(m) {
+    modo = m;
+    document.getElementById('pl-modo-copia').classList.toggle('attivo', m === 'copia');
+    document.getElementById('pl-modo-sposta').classList.toggle('attivo', m === 'sposta');
+    aggiornaOperazioni();
+  }
+  window.scegliModo = scegliModo;
+
+  function aggiornaConteggi() {
+    const tutti = (corrente && corrente.songs) || [];
+    document.getElementById('pl-tracks-sub').textContent =
+      conConteggio(tutti.length, 'brano', 'brani') + ' · ' +
+      durata(corrente ? corrente.duration : 0) + ' ' + tr('totali') + ' · ' +
+      conConteggio(scelti.size, 'selezionato', 'selezionati');
+    aggiornaOperazioni();
+  }
+
+  function aggiornaOperazioni() {
+    document.getElementById('pl-sel-count').textContent = scelti.size
+      ? conConteggio(scelti.size, 'brano selezionato', 'brani selezionati')
+      : tr('Nessun brano selezionato');
+    const b = document.getElementById('pl-conferma');
+    if (b) b.disabled = !(scelti.size && destinazione);
+  }
+
+  // Gli indici veri, ricavati dai track_id spuntati. Si passa da qui e non
+  // dalla lista visibile perche' il backend ragiona per posizione nel file.
+  function indiciScelti() {
+    return ((corrente && corrente.songs) || [])
+      .map((s, i) => scelti.has(s.track_id) ? i : -1)
+      .filter(i => i >= 0);
+  }
+
+  async function confermaOperazione() {
+    if (!corrente || !destinazione || !scelti.size) return;
+    const indici = indiciScelti();
+    const dove = (playlists.find(p => p.path === destinazione) || {}).workout_name || '';
+    const verbo = modo === 'sposta' ? 'Spostare' : 'Copiare';
+    if (!confirm(verbo + ' ' + conConteggio(indici.length, 'brano', 'brani') +
+                 ' in "' + dove + '"?\n\n' +
+                 'Scrive davvero nei file della libreria di BoxVR ' +
+                 '(la versione precedente resta nella cartella di backup).')) return;
+    const r = modo === 'sposta'
+      ? await api().move_songs_to_playlist(corrente.path, indici, destinazione)
+      : await api().copy_songs_to_playlist(corrente.path, indici, destinazione);
+    if (!r.ok) { nota(r.error); return; }
+    corrente.songs = r.songs;
+    if (r.duration !== undefined) corrente.duration = r.duration;
+    if (modo === 'sposta') scelti.clear();
+    renderBrani();
+    await caricaElenco();
+    nota((modo === 'sposta' ? 'Spostati' : 'Copiati') + ' in "' + r.dest_name +
+         '", che adesso ha ' + conConteggio(r.dest_songs, 'brano', 'brani') + '.');
+  }
+  window.confermaOperazione = confermaOperazione;
+
+  // ---------------------------------------------------------- ascolto
+  // Il wav sta nella libreria del gioco, che NON viene toccata: il backend
+  // ne fa una copia nella cartella di servizio solo quando serve davvero.
   let ascoltoIndice = -1;
 
   async function ascolta(i) {
@@ -2642,9 +3294,10 @@
 
   function segnaAscolto(i) {
     ascoltoIndice = i;
-    document.querySelectorAll('.pl-ascolta').forEach((b, k) => {
-      b.innerHTML = (k === i) ? '&#10073;&#10073;' : '&#9654;';
-      b.classList.toggle('in-ascolto', k === i);
+    document.querySelectorAll('.pl-ascolta').forEach(b => {
+      const suo = b.getAttribute('onclick') === 'ascolta(' + i + ')';
+      b.innerHTML = suo ? '&#10073;&#10073;' : '&#9654;';
+      b.classList.toggle('in-ascolto', suo);
     });
   }
 
@@ -2656,21 +3309,23 @@
              a.addEventListener('pause', () => segnaAscolto(-1)); }
   });
 
+  // ---------------------------------------------------------- riordino
   async function sposta(da, a) {
     const r = await api().move_song(corrente.path, da, a);
     if (!r.ok) { nota(r.error); return; }
     corrente.songs = r.songs;
     renderBrani();
-    nota('Ordine salvato nel file della playlist (backup creato prima della scrittura).');
+    nota('Ordine salvato nel file della playlist (la versione precedente resta nel backup).');
   }
   window.sposta = sposta;
 
   async function togli(i) {
     const s = corrente.songs[i];
-    if (!confirm('Togliere "' + (s.name || s.track_id) + '" dalla playlist?\n\n' +
+    if (!confirm('Togliere "' + (s.display_name || s.track_id) + '" dalla playlist?\n\n' +
                  'Scrive davvero nel file della libreria di BoxVR (con backup automatico).')) return;
     const r = await api().remove_song(corrente.path, i);
     if (!r.ok) { nota(r.error); return; }
+    scelti.delete(s.track_id);
     corrente.songs = r.songs;
     if (r.duration !== undefined) corrente.duration = r.duration;
     renderBrani();
@@ -2698,9 +3353,9 @@
     const r = await api().delete_playlist(corrente.path);
     if (!r.ok) { nota(r.error); return; }
     corrente = null;
+    scelti.clear();
     document.getElementById('pl-nome').textContent = 'Seleziona una playlist…';
     document.getElementById('pl-songs').innerHTML = '';
-    document.getElementById('pl-strip').innerHTML = '';
     await caricaElenco();
     nota('Playlist eliminata (copia conservata nel backup).');
   }

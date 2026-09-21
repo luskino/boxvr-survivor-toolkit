@@ -60,6 +60,114 @@ are written from.
 
 ---
 
+## 1.3.0 — 21 September 2026 — last public release for now
+
+> **This is the last public release for the time being.** There has been
+> little demand from the community, so there is no reason to keep packaging
+> releases for it. The project stays here, public and downloadable — nothing
+> is archived and nothing is made private — but no further public releases
+> are planned until further notice. Development continues privately, and
+> there is no date for when, or whether, public releases resume.
+
+### Added
+
+- Target colours: pick left/right punch colour, the palette is derived and
+  written into the game (gloves, cues, obstacles, hit effect).
+- Both in-game palettes can be overwritten and restored; squats and dodges
+  are written separately, with a warning saying why.
+- Copy or move one or more tracks from one playlist to another, choreography
+  included.
+- Playlist page rebuilt on its Figma wireframe: multi-selection, COPY/MOVE
+  panel with single-choice destinations, length bar, search, sorting.
+- BPM and punch percentage on every track row, read from the installed
+  trackdata.
+- Two hub cards, Target colours and Installed playlists, each with its own
+  icon; both hidden until the disclaimers are accepted.
+- Tuning knob `forced hits per minute`: above zero it overrides the three
+  presets and the choreography is brought to that density.
+- Tuning knob `longest run of straights`: caps how many hits a run can have.
+- Tuning knob `breathing room inside a run`: spacing within a run, in ms,
+  separate from the general rules.
+- Tuning knob `breathing room between shield and squat`: existed in the
+  engine, was never declared, so it never appeared in the panel.
+- New tuning block "Density and runs of straights".
+- `boxvr_colori.py`: reads and writes the game palettes.
+- `assets_unity.py`: reader for Unity `.assets` object tables.
+- `boxvr_generator.coreografia_del_brano`: the single place where a track's
+  choreography is decided.
+- `generate_track` accepts a precomputed `analysis` instead of recomputing it.
+- `boxvr_playlist_manager`: `copy_song_to_playlist`, `move_song_to_playlist`,
+  their bulk versions, `track_facts`, `songs_with_facts`, `backup_playlist`.
+- Seven test files: preview-equals-file (structure and end to end), density
+  and runs, playlist-to-playlist, marker calibration, markers in two takes,
+  hub before consent.
+- Check for tuning knobs missing from every panel group, and for groups
+  naming a knob that does not exist.
+- Tuning knob `longest silence, in beats`: past that many beats with no
+  hit it is a silence, and it gets filled with straights.
+- Tuning knob `silences allowed`: how many of those silences survive. The
+  ones kept are the ones the music justifies — where the energy is lowest.
+- Tuning knob `breathing room between shield and punch, ms`: a floor in real
+  time, applied alongside the rule in beats; the stricter of the two wins.
+- Tuning knob `shortest distance between shields, s`: two shields closer
+  than this hide each other, so the extra one is removed.
+- Punches thrown between two squats, or at the same instant as one, go to
+  the low lane: crouched, a target at normal height is head height.
+- Research tooling, not part of the app: `boxvr_repertorio.py`,
+  `sonda_combinazioni.py`, `coreografia_prova.py`,
+  `coreografia_prova_breve.py`.
+
+### Fixed
+
+- A shield and a punch could land 165 ms apart on a fast track. The rule was
+  in beats only (half a beat, which matches the game), and half a beat at
+  176 bpm is 165 ms. Measured over 9103 shield-punch transitions in 423
+  official tracks: the game never goes below 204 ms, and never below 286 ms
+  coming out of a shield into a punch.
+- A track could go 22 seconds with no hit at all — 66 beats. Segments at
+  zero energy produce nothing at all, and on a long quiet passage that
+  becomes half a minute of nothing. Half the installed workouts had at least
+  one gap over eight beats.
+- Two shields less than two seconds apart hid each other: the game spawns
+  every shield at the same point, and the flight lasts two seconds, so the
+  second one only appears once the first is hit.
+- A punch falling between two squats arrived at head height while crouched.
+- `genera_chiavi_mancanti.py`, a build script, only ran on one machine:
+  absolute paths and a stale entry pointing at a temporary folder.
+- Preview and generated file produced different choreographies — 152 hits
+  against 182 on a real track. The file applied the energy levels before
+  building (408 beats of 408 changed), the preview did not.
+- The intensity cursor never reached the choreography: it only changed
+  `punch_ratio`. A track generated now differs from the same track before.
+- Markers recorded in two takes were compensated with different values:
+  300 ms apart, now zero.
+- The personal calibration was learned from already-compensated markers and
+  cancelled itself out over time.
+- Two markers 90 ms apart lost one hit, because the move type was drawn
+  without checking the space available.
+- Playlist saves claimed a backup that did not exist.
+- The preview used a hard-coded 170 ms marker gap instead of the knob.
+- Dashboard did not forward four playlist methods, leaving dead buttons in
+  the packaged app.
+- A track id was interpolated into an event handler.
+- Standalone Playlist window shipped without `assets/`: broken icons.
+- Runtime-composed strings in the Playlist page stayed Italian in English.
+- The sort dropdown clipped its own text.
+- Stacked layout (windows under 1440px) overlapped the header.
+
+### Changed
+
+- The code audit checked API methods on a string-stripped copy of the page
+  script; an Italian apostrophe in a comment hid 78% of it, so it saw three
+  of fourteen methods. It now reads the raw text.
+- `_jab_combo` no longer truncates an explicitly requested length; the cap
+  applies where the length is decided.
+- The hits that break up a silence are placed at the centre of the gap, not
+  at its first free slot: placed at the start they ended up next to the hit
+  before them and the playability check dropped them, leaving the gap whole.
+
+---
+
 ## 1.2.0 — 8 September 2026
 
 The tuning table, and a panel to use it: the numbers that decide how a

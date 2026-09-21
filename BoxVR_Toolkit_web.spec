@@ -68,6 +68,11 @@ hiddenimports = [
     # disegnato su canvas, e non ha niente a che vedere con quello vecchio.
     'version', 'webview2_check',
     'pulizia_temp',
+    # I colori dei bersagli: `assets_unity` legge la tabella degli oggetti di
+    # un file .assets di Unity, `boxvr_colori` ci trova dentro le tavolozze e
+    # le riscrive. Importati dentro un metodo dell'Api, quindi PyInstaller da
+    # solo non li vedrebbe.
+    'assets_unity', 'boxvr_colori',
     # la tabella di tuning: le costanti dei motori la leggono all'import, e
     # senza di lei ricadrebbero sui numeri scritti a mano senza dirlo
     'tuning',

@@ -887,7 +887,8 @@ def _place_on_markers(marker_times, beats, rng, context_actions=None, exclude_ob
                     break
         return best
 
-    for t in filtered:
+    for _k, t in enumerate(filtered):
+        prossimo = filtered[_k + 1] if _k + 1 < len(filtered) else None
         i = bisect.bisect_right(ts_beats, t) - 1
         i = min(max(i, 0), len(beats) - 1)
         bl = beats[i].get('_beatLength') or 0.5
@@ -954,6 +955,28 @@ def _place_on_markers(marker_times, beats, rng, context_actions=None, exclude_ob
         else:
             prev_arm_type = recent_lateral['moveType'] if recent_lateral is not None else choreo.MOVE_JAB
             move_type = choreo._sample_next_arm_move(prev_arm_type, rng)
+            # La regola parte dal POSIZIONAMENTO: se fra questo colpo e il
+            # precedente non c'e' lo spazio che uno swing pretende, lo swing
+            # non si sceglie nemmeno. Sorteggiarlo e lasciarlo cancellare
+            # dopo vuol dire perdere un istante che l'utente aveva marcato.
+            # `gap` e' gia' in beat, come le soglie.
+            if move_type in choreo.SWING_MOVES:
+                stretto = False
+                if gap is not None:
+                    serve = choreo.MIN_GAP_BEFORE_SWING_BEATS
+                    if prev_arm_type in choreo.SWING_MOVES:
+                        serve = max(serve, choreo.MIN_GAP_AFTER_SWING_BEATS)
+                    stretto = gap < serve - 1e-9
+                # e anche in avanti: il marker successivo e' gia' noto, e
+                # uno swing qui gli toglierebbe lo spazio che serve a lui.
+                # Guardando solo all'indietro, il primo di due marker vicini
+                # prendeva un gancio - e il gancio cancellava il secondo.
+                if not stretto and prossimo is not None:
+                    dopo = (prossimo - t) / bl if bl else None
+                    if dopo is not None and dopo < choreo.MIN_GAP_AFTER_SWING_OPPOSITE_BEATS - 1e-9:
+                        stretto = True
+                if stretto:
+                    move_type = choreo.MOVE_JAB
             # lato SEMPRE alternato rispetto all'ultimo laterale VERO (di
             # qualunque provenienza), non a un contatore separato per i soli
             # marker - e' esattamente il difetto che questa modifica corregge.
@@ -1302,6 +1325,11 @@ def build_choreography(analysis, marker_times, preset='medium', rng=None,
 
     combined = auto_layer + sidecar_actions
     result = choreo.enforce_playability(combined, beats, snap_to_grid=False, sidecar_min_gap_s=min_gap_s)
+    # Va rifatta QUI e non basta quella dentro build_move_actions: la fusione
+    # mette i colpi dell'utente accanto agli squat dell'automatico, e una
+    # coppia "squat - tuo pugno - squat" nasce solo adesso.
+    result = choreo.abbassa_i_colpi_fra_squat(result)
+    result = choreo.dirada_gli_scudi_sovrapposti(result)
     result.sort(key=lambda a: a['startTime'])
     return result
 

@@ -224,3 +224,11 @@ body.su-disclaimer #patch-pill-wrap,
 body.su-disclaimer .patch-pill,
 body.su-disclaimer .patch-disable-link,
 body.su-disclaimer #game-dir-bar { display: none !important; }
+
+/* Stessa ragione per le due schede laterali. Cambiare i colori dei bersagli
+   e gestire le playlist installate sono tutte e due scritture nella libreria
+   del gioco: offrirle mentre si sta ancora leggendo che cosa fa questo
+   programma vuol dire proporre di toccare BoxVR prima che l'avviso che lo
+   spiega sia stato accettato. Erano rimaste fuori quando le schede sono
+   state aggiunte (08/09), segnalato il 09/09. */
+body.su-disclaimer .dash-side { display: none !important; }

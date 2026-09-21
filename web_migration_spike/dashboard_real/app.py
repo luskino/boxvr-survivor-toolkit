@@ -331,6 +331,84 @@ class Api:
     def tuning_esporta_metodo(self, nome):
         return genera_app.Api().tuning_esporta_metodo(nome)
 
+    # ---- i colori dei bersagli -------------------------------------
+    #
+    # Il gioco tiene due tavolozze (quelle di «Glove Color») e ognuna
+    # governa TUTTO cio' che riguarda un bersaglio: guantoni, cue, ostacoli
+    # e l'effetto quando lo colpisci. Si sovrascrivono: aggiungerne una
+    # terza allungherebbe l'oggetto serializzato, e allora andrebbero
+    # riscritti la sua dimensione e gli offset di tutto cio' che segue.
+    #
+    # All'utente si chiedono DUE colori, non otto: le ombre sono derivate
+    # con la stessa regola che il gioco usa per le sue (stessa tinta,
+    # stessa saturazione, luminosita' al 70%).
+
+    def colori_stato(self):
+        """Le tavolozze come stanno adesso, gia' in esadecimale."""
+        try:
+            import boxvr_colori as c
+            g = _load_game_dir()
+            if not g:
+                return {'ok': False, 'error': 'Cartella del gioco non trovata.'}
+            s = c.leggi(g)
+            c.originali(g)          # la prima volta salva i colori di fabbrica
+            return {
+                'ok': True,
+                'gioco_aperto': c.gioco_aperto(),
+                'campi': [{'chiave': k, 'nome': c.ETICHETTE[k]} for k in c.CAMPI],
+                'tavolozze': [
+                    {'nome': t['nome'],
+                     'colori': {k: c.a_hex(t['colori'][k]) for k in c.CAMPI}}
+                    for t in s['tavolozze']],
+            }
+        except Exception as e:                 # noqa: BLE001
+            return {'ok': False, 'error': str(e)}
+
+    def colori_anteprima(self, sinistro, destro, ostacoli=None):
+        """Gli otto colori che uscirebbero da questi due o tre. Non scrive."""
+        try:
+            import boxvr_colori as c
+            t = c.genera_tavolozza(sinistro, destro, ostacoli or None)
+            return {'ok': True, 'colori': {k: c.a_hex(t[k]) for k in c.CAMPI}}
+        except Exception as e:                 # noqa: BLE001
+            return {'ok': False, 'error': str(e)}
+
+    def colori_applica(self, indice, colori):
+        """Scrive gli otto colori nella tavolozza scelta."""
+        try:
+            import boxvr_colori as c
+            g = _load_game_dir()
+            if not g:
+                return {'ok': False, 'error': 'Cartella del gioco non trovata.'}
+            c.originali(g)          # non si scrive mai senza avere l'originale
+            ok, msg = c.scrivi(g, int(indice), colori or {})
+            fuori = {'ok': ok, 'messaggio' if ok else 'error': msg}
+            if ok:
+                fuori.update({k: v for k, v in self.colori_stato().items()
+                              if k != 'ok'})
+            return fuori
+        except Exception as e:                 # noqa: BLE001
+            return {'ok': False, 'error': str(e)}
+
+    def colori_ripristina(self, indice=None):
+        """Rimette di fabbrica una tavolozza, o tutte se `indice` manca."""
+        try:
+            import boxvr_colori as c
+            g = _load_game_dir()
+            if not g:
+                return {'ok': False, 'error': 'Cartella del gioco non trovata.'}
+            if indice is None or indice == '':
+                ok, msg = c.ripristina_tutte(g)
+            else:
+                ok, msg = c.ripristina_tavolozza(g, int(indice))
+            fuori = {'ok': ok, 'messaggio' if ok else 'error': msg}
+            if ok:
+                fuori.update({k: v for k, v in self.colori_stato().items()
+                              if k != 'ok'})
+            return fuori
+        except Exception as e:                 # noqa: BLE001
+            return {'ok': False, 'error': str(e)}
+
     def open_game_folder(self):
         return self._correggi.open_game_folder()
 
@@ -425,6 +503,18 @@ class Api:
 
     def playlist_remove_song(self, path, index):
         return self._playlist.remove_song(path, index)
+
+    def playlist_copy_song_to_playlist(self, path, index, dest_path):
+        return self._playlist.copy_song_to_playlist(path, index, dest_path)
+
+    def playlist_move_song_to_playlist(self, path, index, dest_path):
+        return self._playlist.move_song_to_playlist(path, index, dest_path)
+
+    def playlist_copy_songs_to_playlist(self, path, indices, dest_path):
+        return self._playlist.copy_songs_to_playlist(path, indices, dest_path)
+
+    def playlist_move_songs_to_playlist(self, path, indices, dest_path):
+        return self._playlist.move_songs_to_playlist(path, indices, dest_path)
 
     def playlist_rename_playlist(self, path, new_name):
         return self._playlist.rename_playlist(path, new_name)

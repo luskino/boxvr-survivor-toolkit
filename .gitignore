@@ -79,8 +79,18 @@ dist_web/mp3 di prova/
 # nessuno. Non sono nella catena di composizione (rigenera.py non li chiama)
 # e nessuno li importa: spedirli significherebbe pubblicare codice che non
 # puo' girare.
-web_migration_spike/_build_correggi/genera_chiavi_mancanti.py
+#
+# genera_chiavi_mancanti.py e' uscito da questa lista il 21/09: adesso
+# ricava i percorsi da dove sta il file, quindi gira su qualunque macchina e
+# il motivo dell'esclusione non esiste piu'.
 training data/measure_a4_causal_rule.py
+
+# === Le playlist di prova (21/09) ===
+# Generate per i test in VR delle figure nuove. Contengono gli
+# identificativi dei brani della libreria di chi le ha generate, e a
+# chiunque altro non dicono niente: si rifanno in un secondo con
+# coreografia_prova_breve.py.
+sonda/
 
 # === Materiale di lavoro Figma, escluso il 06/09 ===
 # Export SVG/PNG, archivi e sorgenti Illustrator dei wireframe. Non servono

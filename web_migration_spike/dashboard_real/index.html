@@ -243,6 +243,159 @@ body.su-disclaimer #patch-pill-wrap,
 body.su-disclaimer .patch-pill,
 body.su-disclaimer .patch-disable-link,
 body.su-disclaimer #game-dir-bar { display: none !important; }
+
+/* Stessa ragione per le due schede laterali. Cambiare i colori dei bersagli
+   e gestire le playlist installate sono tutte e due scritture nella libreria
+   del gioco: offrirle mentre si sta ancora leggendo che cosa fa questo
+   programma vuol dire proporre di toccare BoxVR prima che l'avviso che lo
+   spiega sia stato accettato. Erano rimaste fuori quando le schede sono
+   state aggiunte (08/09), segnalato il 09/09. */
+body.su-disclaimer .dash-side { display: none !important; }
+  /* ---- Colori dei bersagli ---------------------------------------
+     Modale sopra l'hub. Due colori si scelgono, gli altri sei si vedono:
+     l'anteprima serve a decidere prima di scrivere nel gioco. */
+  .col-modale {
+    position: fixed; inset: 0; z-index: 90; display: flex;
+    align-items: center; justify-content: center;
+    background: rgba(4, 6, 22, .72); backdrop-filter: blur(3px);
+  }
+  .col-modale[hidden] { display: none; }
+  .col-box {
+    width: min(680px, 92vw); max-height: 88vh; overflow-y: auto;
+    background: #0E1230; border: 1px solid #2A2A55; border-radius: 14px;
+    padding: 22px 24px 20px; color: #CFCFE8;
+    font-family: var(--font-display); box-shadow: 0 24px 70px rgba(0,0,0,.6);
+  }
+  .col-testa { display: flex; align-items: center; gap: 12px; }
+  .col-testa h2 { margin: 0; font-size: 20px; color: #FFF; flex: 1 1 auto; }
+  .col-x {
+    flex: none; width: 30px; height: 30px; border-radius: 8px; cursor: pointer;
+    border: 1px solid #2A2A55; background: #12122A; color: #E6E6ED;
+  }
+  .col-sub { font-size: 13px; color: #8B8BB0; margin: 6px 0 16px; line-height: 1.45; }
+
+  .col-tabs { display: flex; gap: 8px; margin: 0 0 18px; }
+  .col-tab {
+    display: flex; align-items: center; gap: 8px; cursor: pointer;
+    padding: 7px 12px; border-radius: 9px; font-size: 13px; font-weight: 600;
+    border: 1px solid #33335E; background: #171B3C; color: #C9C9E0;
+    font-family: var(--font-display);
+  }
+  .col-tab.scelta { border-color: var(--accent-blue-strong); color: #FFF; }
+  .col-pill { display: inline-flex; border-radius: 4px; overflow: hidden; }
+  .col-pill i { width: 14px; height: 14px; display: block; }
+
+  .col-scelte { display: flex; gap: 18px; flex-wrap: wrap; }
+  .col-scelta { display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; }
+  .col-scelta em { color: #6A6A96; font-style: normal; font-size: 11px; }
+  /* L'avviso su squat e schivata. Sta accanto al colore che li governa,
+     non in una nota a fondo pannello: e' li' che serve saperlo. */
+  .col-info {
+    width: 13px; height: 13px; vertical-align: -2px; opacity: .65;
+    cursor: help; margin: 0 1px;
+  }
+  .col-info:hover { opacity: 1; }
+  .col-riga { display: flex; align-items: center; gap: 7px; }
+  .col-riga input[type=color] {
+    width: 44px; height: 32px; padding: 2px; cursor: pointer;
+    border: 1px solid #33335E; border-radius: 7px; background: #171B3C;
+  }
+  .col-riga input[type=text] {
+    width: 86px; font-family: var(--font-display); font-size: 12.5px;
+    text-transform: uppercase; padding: 6px 8px; border-radius: 7px;
+    border: 1px solid #33335E; background: #171B3C; color: #EDEDFA;
+  }
+  .col-mini {
+    padding: 5px 9px; border-radius: 7px; cursor: pointer; font-size: 11px;
+    border: 1px solid #33335E; background: #191E42; color: #B9B9DA;
+    font-family: var(--font-display);
+  }
+
+  /* L'anteprima: due colpi e un ostacolo, con l'ombra sotto come in gioco */
+  .col-anteprima { margin: 20px 0 6px; }
+  .col-scena {
+    display: flex; align-items: center; justify-content: center; gap: 26px;
+    background: #07091C; border: 1px solid #23234A; border-radius: 10px;
+    padding: 26px 18px 30px;
+  }
+  .col-cue {
+    width: 60px; height: 60px; border-radius: 50%; display: flex;
+    align-items: center; justify-content: center; font-weight: 700;
+    font-size: 13px; color: rgba(0,0,0,.55);
+  }
+  .col-barra {
+    padding: 7px 20px; border-radius: 6px; font-weight: 700; font-size: 11px;
+    letter-spacing: .5px; color: rgba(0,0,0,.55);
+  }
+
+  .col-avanzate { margin: 16px 0 0; }
+  .col-avanzate > summary {
+    cursor: pointer; font-size: 12.5px; color: #9E9EC8; padding: 6px 0;
+  }
+  .col-tutti {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 18px; padding: 10px 0 4px;
+  }
+  .col-uno { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+  .col-uno span { flex: 1 1 auto; color: #9E9EC8; }
+  .col-uno input[type=color] {
+    width: 38px; height: 27px; padding: 2px; cursor: pointer;
+    border: 1px solid #33335E; border-radius: 6px; background: #171B3C;
+  }
+  .col-uno input[type=text] {
+    width: 80px; font-family: var(--font-display); font-size: 12px;
+    text-transform: uppercase; padding: 5px 7px; border-radius: 6px;
+    border: 1px solid #33335E; background: #171B3C; color: #EDEDFA;
+  }
+
+  .col-msg { font-size: 12px; color: #E3C46F; min-height: 16px; margin: 14px 0 0; }
+  .col-msg.ok { color: #6FE3A0; }
+  .col-azioni { display: flex; gap: 9px; margin: 10px 0 0; }
+  .col-azioni button {
+    flex: 1 1 auto; padding: 9px 12px; border-radius: 8px; cursor: pointer;
+    font-family: var(--font-display); font-weight: 600; font-size: 12.5px;
+    border: 1px solid #33335E; background: #191E42; color: #DCDCF2;
+  }
+  .col-azioni button.primario {
+    background: var(--accent-blue-strong); border-color: transparent; color: #fff;
+  }
+
+  /* ---- Le due card di destra ---------------------------------------
+     Allineate alla modale (x 548 + 842 = 1390) e alla sua altezza: la
+     prima parte dal suo stesso bordo superiore, la seconda le sta sotto. */
+  .dash-side {
+    position: absolute; left: 1414px; width: 330px;
+    background: var(--dash-modal-bg); border-radius: 8px;
+    padding: 18px 20px 20px; box-sizing: border-box;
+    display: flex; flex-direction: column;
+  }
+  #side-colori { top: 271px; height: 258px; }
+  #side-playlist { top: 550px; height: 258px; }
+  .side-head { display: flex; align-items: flex-start; gap: 10px; }
+  .side-head h3 {
+    margin: 0; flex: 1 1 auto; font-family: var(--font-display);
+    font-size: 17px; font-weight: 700; color: var(--text-title);
+    line-height: 1.25;
+  }
+  .side-icona { width: 38px; height: 38px; flex: none; display: block; }
+  .side-desc {
+    margin: 10px 0 0; font-family: var(--font-body); font-size: 12.5px;
+    line-height: 1.5; color: var(--text-body);
+  }
+  /* L'anteprima dei colori: si vede subito come sono messi adesso, senza
+     dover aprire il pannello. */
+  .side-anteprima { display: flex; gap: 10px; margin: 14px 0 0; min-height: 26px; }
+  .side-anteprima i {
+    width: 26px; height: 26px; border-radius: 50%; display: block;
+  }
+  .side-anteprima .barra { width: 46px; height: 12px; border-radius: 3px; align-self: center; }
+  .side-cta {
+    margin-top: auto; align-self: flex-start; cursor: pointer;
+    font-family: var(--font-display); font-weight: 700; font-size: 13px;
+    padding: 9px 16px; border-radius: 8px; border: none;
+    background: var(--accent-blue-strong); color: #fff;
+  }
+  #side-playlist .side-cta { background: #2A2A55; }
 </style>
 </head>
 <body>
@@ -347,11 +500,96 @@ body.su-disclaimer #game-dir-bar { display: none !important; }
     </div>
   </div>
 
-  <!-- NON nel wireframe: cartella di gioco, pillola patch, versione, tema e
-       il Playlist Manager (che su Figma non e' mai stato disegnato). Tenuti
-       fuori dalla modale e marcati come nota dev, come in Genera/Correggi. -->
+  <!-- Le due card di destra. Non stanno nel wireframe perche' quando e'
+       stato disegnato non esistevano, ma non sono nemmeno roba di servizio:
+       si aprono apposta, quindi vanno dove si guarda e non in una riga di
+       testo piccolo sotto la modale. -->
+  <div class="dash-side" id="side-colori">
+    <div class="side-head">
+      <h3>Colori dei bersagli</h3>
+      <img class="side-icona" src="assets/icons/big_icona_colori.svg" alt="">
+    </div>
+    <p class="side-desc">Scegli il colore dei colpi sinistro e destro. Vale per
+      guantoni, bersagli, ostacoli e l'effetto quando colpisci.</p>
+    <div class="side-anteprima" id="side-colori-preview"></div>
+    <button class="side-cta" onclick="coloriApri()">Cambia i colori ›</button>
+  </div>
+
+  <div class="dash-side" id="side-playlist">
+    <div class="side-head">
+      <h3>Playlist installate</h3>
+      <img class="side-icona" src="assets/icons/big_icona_playlist.svg" alt="">
+    </div>
+    <p class="side-desc">Guarda, rinomina ed elimina le playlist che hai già
+      messo dentro BoxVR.</p>
+    <button class="side-cta" id="side-playlist-cta">Gestisci le playlist ›</button>
+  </div>
+
+  <!-- NON nel wireframe: cartella di gioco, pillola patch, versione, tema.
+       Roba di servizio, e resta in fondo com'era. -->
   <div class="dash-devbar" id="game-dir-bar">Rilevamento cartella di gioco…</div>
   <p class="dash-warning" id="status-warning"></p>
+</div>
+
+<!-- Colori dei bersagli. Si apre dal pulsante nell'hub.
+     All'utente si chiedono DUE colori, non otto: le ombre le deriva il tool
+     con la stessa regola del gioco. Chi vuole toccarle apre "Tutti i colori". -->
+<div class="col-modale" id="col-modale" hidden>
+  <div class="col-box">
+    <div class="col-testa">
+      <h2>Colori dei bersagli</h2>
+      <button class="col-x" onclick="coloriChiudi()" title="Chiudi">✕</button>
+    </div>
+    <!-- Un nodo di testo SOLO: un <b> in mezzo lo spezzerebbe in tre, e il
+         dizionario aggancia i nodi interi. Stesso inciampo gia' avuto col
+         sottotitolo del pannello di tuning. "Glove Color" resta com'e': e' il
+         nome del comando dentro BoxVR, in inglese anche in italiano. -->
+    <p class="col-sub">Il gioco ha due tavolozze, quelle che scegli sotto Glove Color. Le puoi riscrivere tutte e due: i colori valgono per guantoni, bersagli, ostacoli e l'effetto quando colpisci.</p>
+
+    <div class="col-tabs" id="col-tabs"></div>
+
+    <div class="col-scelte">
+      <label class="col-scelta">
+        <span>Colpo sinistro</span>
+        <span class="col-riga">
+          <input type="color" id="col-sx" value="#00A0FF">
+          <input type="text" id="col-sx-hex" maxlength="7" spellcheck="false">
+        </span>
+      </label>
+      <label class="col-scelta">
+        <span>Colpo destro</span>
+        <span class="col-riga">
+          <input type="color" id="col-dx" value="#C700CD">
+          <input type="text" id="col-dx-hex" maxlength="7" spellcheck="false">
+        </span>
+      </label>
+      <label class="col-scelta">
+        <span>Ostacoli
+          <img class="col-info" src="assets/icons/tooltip_info.svg" alt=""
+               title="Squat e schivata non seguono la tavolozza scelta in gioco: il gioco non gliela applica mai, quindi il tool scrive il loro colore a parte. Se cambi tavolozza da BoxVR, quei due restano come li hai messi qui.">
+          <em id="col-ost-auto">(automatico)</em></span>
+        <span class="col-riga">
+          <input type="color" id="col-ost" value="#FF043D">
+          <input type="text" id="col-ost-hex" maxlength="7" spellcheck="false">
+          <button class="col-mini" id="col-ost-reset" title="Torna al colore calcolato">auto</button>
+        </span>
+      </label>
+    </div>
+
+    <div class="col-anteprima" id="col-anteprima"></div>
+
+    <details class="col-avanzate">
+      <summary>Tutti i colori</summary>
+      <div class="col-tutti" id="col-tutti"></div>
+    </details>
+
+    <p class="col-msg" id="col-msg"></p>
+    <div class="col-azioni">
+      <button onclick="coloriRipristina()">Rimetti questa com'era</button>
+      <button onclick="coloriRipristina(true)">Rimetti tutte</button>
+      <button class="primario" onclick="coloriApplica()">Applica al gioco</button>
+    </div>
+  </div>
 </div>
 <script>
   // Raccoglitore di errori: senza questo un errore JS (o una promise
@@ -380,6 +618,97 @@ body.su-disclaimer #game-dir-bar { display: none !important; }
   // Tkinter, non una seconda versione inventata. Le altre sono traduzioni
   // dei testi del wireframe, che su Figma esiste solo in italiano.
   const TRAD = {
+    // ---- manopole di densita e serie (19/09) ----
+    'Quanti colpi al minuto vuoi, punto. A zero comandano i tre preset qui sopra; sopra lo zero vince questo e i preset vengono ignorati. Il tool aggiunge o toglie colpi distribuendoli in modo uniforme sul brano e rifa\' il controllo di giocabilita\': se il numero chiesto non e\' eseguibile, ci si ferma al massimo che lo e\'.': 'How many punches per minute you want, full stop. At zero the three presets above are in charge; above zero this one wins and the presets are ignored. The tool adds or removes punches spreading them evenly over the track and re-runs the playability check: if the number you asked for is not playable, it stops at the highest one that is.',
+    'Quanti colpi al massimo puo\' avere una serie di diretti in rapida successione. Vale sia per le serie a lati alternati sia per quelle che restano sullo stesso braccio.': 'How many punches a run of straights in quick succession can have at most. It applies both to runs that alternate sides and to runs that stay on the same arm.',
+    'La distanza fra un colpo e il successivo DENTRO una serie di diretti, in millisecondi. A zero la serie usa un beat pieno, come ha sempre fatto. Sopra lo zero comanda questo numero, e solo dentro le serie: possono cosi\' correre piu\' fitte del resto della coreografia, perche\' due diretti di fila si prendono molto piu\' facilmente di due mosse qualsiasi.': 'The distance between one punch and the next INSIDE a run of straights, in milliseconds. At zero the run uses a full beat, as it always has. Above zero this number is in charge, and only inside runs: they can then go tighter than the rest of the choreography, because two straights in a row are far easier to catch than two arbitrary moves.',
+    'Lo spazio fra uno scudo e uno squat consecutivi: sono due movimenti del corpo in direzioni opposte, e nel repertorio non capitano mai vicini.': 'The room between a shield and a squat back to back: they are two body movements in opposite directions, and in the repertoire they never come close together.',
+    'Densita\', silenzi e serie di diretti': 'Density, silences and runs of straights',
+    'Il numero di colpi lo decidi tu, e i preset si fanno da parte. Le serie di diretti hanno regole loro, perche\' due colpi dritti di fila si prendono molto piu\' facilmente di due mosse qualsiasi. I silenzi sono la faccia opposta: quanto a lungo il brano puo\' tacere, e quante volte.': 'You decide the number of punches, and the presets step aside. Runs of straights have rules of their own, because two straight punches in a row are far easier to catch than two arbitrary moves.',
+    // ---- pezzi di frasi composte a runtime (Playlist) ----
+    'ultima modifica': 'last edited',
+    'Durata totale': 'Total length',
+    'totali': 'total',
+    'di colpi': 'punches',
+    'giorni fa': 'days ago',
+    // ---- parole contate (conConteggio) ----
+    'selezionato': 'selected',
+    'selezionati': 'selected',
+    'brano selezionato': 'track selected',
+    'brani selezionati': 'tracks selected',
+    // ---- Playlist Manager rifatto sul wireframe (09/09) ----
+    'Le tue playlist': 'Your playlists',
+    'Visualizza i brani, modifica l\'ordine e organizza ogni workout. Seleziona uno o più brani per copiarli o spostarli in un\'altra playlist in modo sicuro.': 'Browse the tracks, change the order and organise every workout. Select one or more tracks to copy or move them into another playlist safely.',
+    'PLAYLIST SELEZIONATA': 'SELECTED PLAYLIST',
+    'Capacità playlist': 'Playlist length',
+    'Trascina i brani per riordinarli oppure usa Copia e Sposta.': 'Drag the tracks to reorder them, or use Copy and Move.',
+    'Pronta per il workout': 'Ready for the workout',
+    'Playlist vuota': 'Empty playlist',
+    'Sessione breve': 'Short session',
+    'Esercizio moderato': 'Moderate workout',
+    'Sessione lunga': 'Long session',
+    'oggi': 'today',
+    'ieri': 'yesterday',
+    'Tutte le playlist': 'All playlists',
+    'playlist attiva': 'active playlist',
+    'Apri la cartella dei backup': 'Open the backup folder',
+    'Cerca nei brani': 'Search the tracks',
+    'Ordina i brani': 'Sort the tracks',
+    'Ordina: posizione': 'Sort: position',
+    'Ordina: nome': 'Sort: name',
+    'Ordina: durata': 'Sort: duration',
+    'Ordina: BPM': 'Sort: BPM',
+    'Seleziona tutti': 'Select all',
+    'BRANO': 'TRACK',
+    'DURATA': 'DURATION',
+    'analisi non riuscita': 'analysis failed',
+    'Copia o sposta': 'Copy or move',
+    'COPIA': 'COPY',
+    'SPOSTA': 'MOVE',
+    'Nessun brano selezionato': 'No track selected',
+    'Deseleziona': 'Clear selection',
+    'Seleziona una playlist': 'Pick a playlist',
+    'Conferma ›': 'Confirm ›',
+    'Non c\'è un\'altra playlist dove metterli.': 'There is no other playlist to put them in.',
+    // ---- Testi della pagina Playlist rimasti indietro ----
+    'caricamento…': 'loading…',
+    'Tieni presente: agisce sulle playlist installate, non sui brani — per generare nuovi workout serve Genera.': 'Keep in mind: it acts on the installed playlists, not on the tracks — to generate new workouts you need Genera.',
+    'Qui vedi le playlist gia\' installate nella libreria di BoxVR e puoi rimetterle in ordine, togliere un brano, copiarlo o spostarlo in un\'altra playlist, rinominarle o eliminarle. Un brano che cambia playlist si porta dietro la sua coreografia. Le modifiche sono scritte davvero sui file della libreria, con un backup automatico prima di ogni scrittura.': 'Here you can see the playlists already installed in your BoxVR library and reorder them, remove a track, copy or move it to another playlist, rename them or delete them. A track that changes playlist takes its choreography with it. Changes are really written to the library files, with an automatic backup before every write.',
+    // ---- Spostare i brani fra playlist (09/09) ----
+    'Playlist': 'Playlist',
+    'Copia e sposta verso': 'Copy and move to',
+    'Copia nella playlist scelta qui sopra': 'Copy into the playlist picked above',
+    'Sposta nella playlist scelta qui sopra': 'Move into the playlist picked above',
+    'Non c\'è un\'altra playlist dove metterlo.': 'There is no other playlist to put it in.',
+    '(senza nome)': '(no name)',
+    // ---- I colori dei bersagli e le due card dell'hub ----
+    'Colori dei bersagli': 'Target colours',
+    'Scegli il colore dei colpi sinistro e destro. Vale per\n      guantoni, bersagli, ostacoli e l\'effetto quando colpisci.': 'Pick the colour of the left and right punches. It applies to gloves, cues, obstacles and the effect when you hit.',
+    'Cambia i colori ›': 'Change the colours ›',
+    'Playlist installate': 'Installed playlists',
+    'Guarda, rinomina ed elimina le playlist che hai già\n      messo dentro BoxVR.': 'View, rename and delete the playlists you have already put into BoxVR.',
+    'Gestisci le playlist ›': 'Manage the playlists ›',
+    'Il gioco ha due tavolozze, quelle che scegli sotto\n      Glove Color. Le puoi riscrivere tutte e due: i colori valgono per\n      guantoni, bersagli, ostacoli e l\'effetto quando colpisci.': 'The game has two palettes — the ones you pick under Glove Color. You can rewrite both: the colours apply to gloves, cues, obstacles and the effect when you hit.',
+    'Colpo sinistro': 'Left punch',
+    'Colpo destro': 'Right punch',
+    'Ostacoli': 'Obstacles',
+    '(automatico)': '(automatic)',
+    '(manuale)': '(manual)',
+    'Tutti i colori': 'All the colours',
+    'Rimetti questa com\'era': 'Reset this one',
+    'Rimetti tutte': 'Reset both',
+    'Applica al gioco': 'Apply to the game',
+    'Sinistro, ombra': 'Left, shade',
+    'Destro, ombra': 'Right, shade',
+    'Ostacoli, ombra': 'Obstacles, shade',
+    'Colpo sbagliato': 'Bad hit',
+    'Centro del bersaglio': 'Cue centre',
+    'Torna al colore calcolato': 'Back to the calculated colour',
+    'Squat e schivata non seguono la tavolozza scelta in gioco: il gioco non gliela applica mai, quindi il tool scrive il loro colore a parte. Se cambi tavolozza da BoxVR, quei due restano come li hai messi qui.': 'Squats and dodges do not follow the palette you pick in game: the game never applies it to them, so the tool writes their colour separately. If you switch palette from BoxVR, those two stay as you set them here.',
+    'non riesco a leggere i colori del gioco': 'cannot read the game colours',
+    'colore non valido': 'invalid colour',
+    'non applicato': 'not applied',
+    'non ripristinato': 'not restored',
     // ---- Il pannello di tuning ----
     // Nomi e descrizioni dei valori arrivano da tuning.py, che li
     // scrive in italiano; i tre gruppi e i comandi stanno qui nel
@@ -404,6 +733,18 @@ body.su-disclaimer #game-dir-bar { display: none !important; }
     'respiro prima di uno swing': 'breathing room before a swing',
     'Lo spazio che deve esserci PRIMA di un gancio o di un montante, qualunque sia il colpo che lo precede. Caricare uno swing vuole spazio quanto recuperarci: guardando solo il colpo di prima, un gancio subito dopo un diretto passava e nessuno slider lo allontanava (segnalato l\'08/09). Nel repertorio ufficiale il minimo e\' 1 beat pieno, uguale sullo stesso braccio (8 casi) e sull\'altro (141).': 'The space there must be BEFORE a hook or an uppercut, whatever the hit before it is. Loading a swing takes as much room as recovering from one: by looking only at the previous hit, a hook right after a straight got through and no slider could push it away (reported on 08/09). In the official repertoire the minimum is a full beat, the same on the same arm (8 cases) and on the other (141).',
     'respiro attorno schivata': 'breathing room around a dodge',
+    'respiro fra scudo e squat': 'breathing room between shield and squat',
+    'colpi al minuto forzati': 'hits per minute, forced',
+    'serie di diretti massima': 'longest run of straights',
+    'respiro dentro la serie ms': 'breathing room inside a run, ms',
+    'respiro fra scudo e pugno ms': 'breathing room between shield and punch, ms',
+    'silenzio massimo battute': 'longest silence, in beats',
+    'distanza minima fra scudi s': 'shortest distance between shields, s',
+    'Quanti SECONDI almeno fra uno scudo e il successivo, perche\' si vedano tutti e due. Nel gioco due scudi nascono nello stesso punto e viaggiano in fila: quello davanti copre quello dietro, che compare solo quando colpisci il primo. Il volo dura due secondi (letto nel codice: travelTimeBase 2.0 meno travelTimeCue), quindi sotto quella distanza i due sono nel corridoio insieme. A zero il controllo e\' spento e si torna al comportamento del gioco, dove il 37% delle coppie di scudi sta sotto i due secondi. Lo scudo di troppo viene tolto, non spostato.': 'How many SECONDS at least between one shield and the next, so that both can be seen. In the game two shields are born at the same spot and travel in single file: the front one hides the one behind, which only shows up once you hit the first. The flight lasts two seconds (read in the code: travelTimeBase 2.0 minus travelTimeCue), so any closer and both are in the corridor together. At zero the check is off and you get the game\'s own behaviour, where 37% of consecutive shield pairs are under two seconds. The extra shield is removed, not moved.',
+    'silenzi ammessi': 'silences allowed',
+    'Quanti MILLISECONDI almeno fra uno scudo e un pugno, in tutte e due le direzioni. Vale insieme al respiro minimo in battute: comanda il piu\' severo dei due. Serve perche\' mezzo beat non dura sempre uguale - a 176 bpm sono 165 ms, e in VR lo scudo che diventa diretto a quella distanza non si fa. Misurato su 9103 transizioni ufficiali: il gioco non scende mai sotto i 204 ms, e per uscire dallo scudo verso un pugno mai sotto i 286. A zero la manopola e\' spenta e comanda la sola regola in battute.': 'How many MILLISECONDS at least between a shield and a punch, in both directions. It applies alongside the minimum breathing room in beats: the stricter of the two wins. It exists because half a beat is not always the same length - at 176 bpm it is 165 ms, and in VR a shield turning into a straight that close cannot be done. Measured over 9103 official transitions: the game never goes below 204 ms, and never below 286 ms to come out of a shield into a punch. At zero this knob is off and the rule in beats is the only one.',
+    'Quante battute di fila possono passare senza nessun colpo. Oltre questo numero e\' un silenzio, e viene riempito con diretti finche\' non rientra. A zero la manopola e\' spenta e il brano puo\' tacere quanto vuole. Misurato sui workout gia\' installati: meta\' dei brani ha almeno un buco oltre le otto battute, e il peggiore ne dura sessantasei, cioe\' ventidue secondi in mezzo al brano.': 'How many beats in a row can go by with no hit at all. Past that number it is a silence, and it gets filled with straights until it fits again. At zero this knob is off and the track may stay quiet for as long as it likes. Measured on the workouts already installed: half the tracks have at least one gap longer than eight beats, and the worst runs sixty-six, that is twenty-two seconds in the middle of the track.',
+    'Quanti silenzi oltre quel tetto si accetta di lasciare intatti. Non sono i primi che capitano: restano i piu\' giustificati dalla musica, cioe\' quelli che cadono nei punti a energia piu\' bassa. A zero non ne sopravvive nessuno; a uno resta la pausa vera del brano, che quasi ogni pezzo ha, e cadono tutte le altre.': 'How many silences past that cap you accept leaving untouched. Not the first ones that turn up: the ones that survive are the ones the music justifies, that is the ones falling where the energy is lowest. At zero none survives; at one the track keeps its real pause, which almost every piece has, and all the others go.',
     'Lo spazio libero prima e dopo una schivata. Tutte e dieci le schivate del repertorio ne hanno almeno un beat.': 'The clear space before and after a dodge. All ten dodges in the repertoire have at least one beat of it.',
     'spostamento massimo': 'maximum shift',
     'Di quanto una mossa puo\' essere spostata in avanti per rispettare le distanze prima di essere scartata. Spostare conserva il colpo, scartare lo perde.': 'How far a move may be pushed forward to respect the spacing before it is dropped instead. Shifting keeps the hit, dropping loses it.',
@@ -1193,11 +1534,10 @@ body.su-disclaimer #game-dir-bar { display: none !important; }
     // Il tema ora ha il suo interruttore in alto a destra (come nel
     // wireframe): il pulsante testuale qui sotto era un doppione, e stava
     // in una barra che nel wireframe non esiste.
-    const pl = document.createElement('a');
-    pl.href = '#';
-    pl.textContent = 'Gestione playlist installate →';
-    pl.onclick = (e) => { e.preventDefault(); location.href = 'playlist.html'; };
-    bar.appendChild(pl);
+    //
+    // Le playlist non stanno piu' qui: hanno una card loro sulla destra.
+    // In questa riga di testo piccolo, sotto la modale, non le trovava
+    // nessuno.
     renderPatchPill(_ultimoStato || {state: 'unknown'});
   }
 
@@ -1371,6 +1711,215 @@ body.su-disclaimer #game-dir-bar { display: none !important; }
   }
   if (window.pywebview) avvioSchermate();
   else window.addEventListener('pywebviewready', avvioSchermate);
+  // ===================== Colori dei bersagli =====================
+  //
+  // Due colori scelti, otto scritti. Le ombre non si chiedono: si derivano
+  // con la stessa regola misurata sulle tavolozze del gioco (stessa tinta,
+  // stessa saturazione, luminosita' al 70%). Chi vuole le tocca sotto
+  // "Tutti i colori", e da quel momento restano come le ha messe.
+
+  let _colStato = null;      // le tavolozze come stanno nel gioco
+  let _colTav = 0;           // quale si sta modificando
+  let _colColori = {};       // gli otto colori correnti nell'editor
+  let _colOstManuale = false;
+
+  async function coloriApri() {
+    const m = document.getElementById('col-modale');
+    if (!m) return;
+    m.hidden = false;
+    const r = await api().colori_stato();
+    if (!r || !r.ok) {
+      coloriMsg((r && r.error) || 'non riesco a leggere i colori del gioco');
+      return;
+    }
+    _colStato = r;
+    coloriTabs();
+    coloriCarica(_colTav);
+  }
+  window.coloriApri = coloriApri;
+
+  function coloriChiudi() {
+    const m = document.getElementById('col-modale');
+    if (m) m.hidden = true;
+  }
+  window.coloriChiudi = coloriChiudi;
+
+  function coloriMsg(t, buono) {
+    const e = document.getElementById('col-msg');
+    if (!e) return;
+    e.textContent = t || '';
+    e.className = 'col-msg' + (buono ? ' ok' : '');
+  }
+
+  function coloriTabs() {
+    const c = document.getElementById('col-tabs');
+    if (!c || !_colStato) return;
+    c.innerHTML = _colStato.tavolozze.map((t, i) => {
+      const sx = t.colori.left1, dx = t.colori.right1;
+      return '<button class="col-tab' + (i === _colTav ? ' scelta' : '') +
+        '" data-i="' + i + '">' +
+        '<span class="col-pill"><i style="background:' + sx + '"></i>' +
+        '<i style="background:' + dx + '"></i></span>' + t.nome + '</button>';
+    }).join('');
+  }
+
+  function coloriCarica(i) {
+    _colTav = i;
+    _colOstManuale = false;
+    const t = _colStato.tavolozze[i];
+    _colColori = Object.assign({}, t.colori);
+    coloriTabs();
+    coloriMetti('col-sx', t.colori.left1);
+    coloriMetti('col-dx', t.colori.right1);
+    coloriMetti('col-ost', t.colori.none1);
+    document.getElementById('col-ost-auto').textContent = '(manuale)';
+    coloriDisegna();
+    coloriMsg('');
+  }
+
+  function coloriMetti(id, hex) {
+    const c = document.getElementById(id);
+    const h = document.getElementById(id + '-hex');
+    if (c) c.value = hex;
+    if (h) h.value = hex;
+  }
+
+  // Dai due (o tre) colori scelti agli otto veri. Il calcolo lo fa il
+  // Python, non una copia qui: la regola e' una sola e sta nel motore.
+  async function coloriRicalcola() {
+    const sx = document.getElementById('col-sx').value;
+    const dx = document.getElementById('col-dx').value;
+    const ost = _colOstManuale ? document.getElementById('col-ost').value : null;
+    const r = await api().colori_anteprima(sx, dx, ost);
+    if (!r || !r.ok) { coloriMsg((r && r.error) || 'colore non valido'); return; }
+    _colColori = r.colori;
+    if (!_colOstManuale) coloriMetti('col-ost', r.colori.none1);
+    coloriDisegna();
+  }
+
+  function coloriDisegna() {
+    // l'anteprima: i colpi come si vedrebbero
+    const a = document.getElementById('col-anteprima');
+    if (a) {
+      const c = _colColori;
+      a.innerHTML =
+        '<div class="col-scena">' +
+        '<span class="col-cue" style="background:' + c.left1 + ';box-shadow:0 6px 0 ' + c.left2 + '">SX</span>' +
+        '<span class="col-cue" style="background:' + c.right1 + ';box-shadow:0 6px 0 ' + c.right2 + '">DX</span>' +
+        '<span class="col-barra" style="background:' + c.none1 + ';box-shadow:0 5px 0 ' + c.none2 + '">OSTACOLO</span>' +
+        '</div>';
+    }
+    // e tutti gli otto, per chi vuole toccarli
+    const t = document.getElementById('col-tutti');
+    if (t && _colStato) {
+      t.innerHTML = _colStato.campi.map(f =>
+        '<label class="col-uno"><span>' + f.nome + '</span>' +
+        '<input type="color" data-k="' + f.chiave + '" value="' + _colColori[f.chiave] + '">' +
+        '<input type="text" data-kh="' + f.chiave + '" value="' + _colColori[f.chiave] + '" maxlength="7" spellcheck="false">' +
+        '</label>').join('');
+    }
+  }
+
+  async function coloriApplica() {
+    const r = await api().colori_applica(_colTav, _colColori);
+    if (!r || !r.ok) { coloriMsg((r && r.error) || 'non applicato'); return; }
+    _colStato = Object.assign({}, _colStato, r);
+    coloriTabs();
+    coloriMsg(r.messaggio + ' — in gioco scegli «' +
+              _colStato.tavolozze[_colTav].nome + '» sotto Glove Color.', true);
+  }
+  window.coloriApplica = coloriApplica;
+
+  async function coloriRipristina(tutte) {
+    const r = await api().colori_ripristina(tutte ? null : _colTav);
+    if (!r || !r.ok) { coloriMsg((r && r.error) || 'non ripristinato'); return; }
+    _colStato = Object.assign({}, _colStato, r);
+    coloriCarica(_colTav);
+    coloriMsg(r.messaggio, true);
+  }
+  window.coloriRipristina = coloriRipristina;
+
+  // ---- i comandi. Delegati, cosi' valgono anche per i campi che vengono
+  // ridisegnati (gli otto colori avanzati).
+  document.addEventListener('input', (e) => {
+    const t = e.target;
+    if (!t || !t.id && !t.dataset) return;
+    // i tre scelti in alto: il selettore e il campo esadecimale si seguono
+    for (const base of ['col-sx', 'col-dx', 'col-ost']) {
+      if (t.id === base) {
+        document.getElementById(base + '-hex').value = t.value.toUpperCase();
+        if (base === 'col-ost') coloriOstManuale(true);
+        coloriRicalcola();
+        return;
+      }
+      if (t.id === base + '-hex') {
+        const v = t.value.trim();
+        if (/^#?[0-9a-fA-F]{6}$/.test(v)) {
+          document.getElementById(base).value = v.startsWith('#') ? v : '#' + v;
+          if (base === 'col-ost') coloriOstManuale(true);
+          coloriRicalcola();
+        }
+        return;
+      }
+    }
+    // gli otto avanzati: toccano direttamente il colore, senza ricalcolo
+    if (t.dataset.k) {
+      _colColori[t.dataset.k] = t.value.toUpperCase();
+      const h = document.querySelector('[data-kh="' + t.dataset.k + '"]');
+      if (h) h.value = t.value.toUpperCase();
+      coloriDisegna();
+    } else if (t.dataset.kh) {
+      const v = t.value.trim();
+      if (/^#?[0-9a-fA-F]{6}$/.test(v)) {
+        const hex = (v.startsWith('#') ? v : '#' + v).toUpperCase();
+        _colColori[t.dataset.kh] = hex;
+        const c = document.querySelector('[data-k="' + t.dataset.kh + '"]');
+        if (c) c.value = hex;
+        coloriDisegna();
+      }
+    }
+  });
+
+  function coloriOstManuale(si) {
+    _colOstManuale = !!si;
+    const e = document.getElementById('col-ost-auto');
+    if (e) e.textContent = si ? '(manuale)' : '(automatico)';
+  }
+
+  document.addEventListener('click', (e) => {
+    const tab = e.target.closest && e.target.closest('.col-tab');
+    if (tab) { coloriCarica(Number(tab.dataset.i)); return; }
+    if (e.target && e.target.id === 'col-ost-reset') {
+      coloriOstManuale(false);
+      coloriRicalcola();
+    }
+  });
+
+  // ---- le due card di destra ----------------------------------------
+  // La card dei colori mostra come sono messi ADESSO: si vede a colpo
+  // d'occhio se sono quelli di fabbrica o i propri, senza aprire niente.
+  async function coloriCardAnteprima() {
+    const box = document.getElementById('side-colori-preview');
+    if (!box) return;
+    const r = await api().colori_stato();
+    if (!r || !r.ok) { box.innerHTML = ''; return; }
+    const t = r.tavolozze[0] || null;
+    if (!t) { box.innerHTML = ''; return; }
+    box.innerHTML =
+      '<i style="background:' + t.colori.left1 + '"></i>' +
+      '<i style="background:' + t.colori.right1 + '"></i>' +
+      '<span class="barra" style="background:' + t.colori.none1 + '"></span>';
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    const pl = document.getElementById('side-playlist-cta');
+    if (pl) pl.onclick = () => { location.href = 'playlist.html'; };
+  });
+  // il DOM c'e' gia' quando questo script gira: si aggancia comunque
+  const _plCta = document.getElementById('side-playlist-cta');
+  if (_plCta) _plCta.onclick = () => { location.href = 'playlist.html'; };
+  if (window.pywebview) coloriCardAnteprima();
+  else window.addEventListener('pywebviewready', coloriCardAnteprima);
 
   function _segnaLingua(code) {
     document.querySelectorAll('.lang-pill').forEach(function (p) {

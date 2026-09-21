@@ -1,56 +1,420 @@
+  /* ================= Playlist Manager =================
+     Coordinate TRASCRITTE dal wireframe "Playlist management"
+     (Figma 118:12011 scuro / 117:11810 chiaro, frame 1920x1080). Il
+     contenitore .genera-layout e' grande quanto la pagina e fa da sistema
+     di riferimento, quindi qui i numeri sono quelli del Figma senza
+     conversioni.
 
-  /* ============ Gestione playlist installate ============================
-     Nessun wireframe Figma per questa pagina: riuso le STESSE coordinate e
-     gli STESSI componenti di Correggi, cosi' resta coerente col resto. */
-  .genera-fixed .pl-card .pv-title { width: 900px; }
-  .genera-fixed .pl-durata {
-    left: 19px; top: 44px; font-family: var(--font-display); font-size: 14px;
-    font-weight: 600; color: var(--text-body);
+     Le due schermate sono lo STESSO layout in tema chiaro e scuro: non c'e'
+     nessuna differenza di posizione fra le due, solo di colore. Per questo
+     non ci sono regole doppie - i colori arrivano dalle variabili del tema
+     come in tutte le altre pagine. */
+
+  /* ---- card della playlist selezionata: (40,250) 1376x269 ---- */
+  .genera-fixed .pl-overview {
+    position: absolute; left: 40px; top: 250px; width: 1376px; height: 269px;
+    background: var(--bg-card); border: 1px solid var(--border-soft);
+    border-radius: var(--radius-card); box-sizing: border-box;
   }
-  .genera-fixed .pl-azioni {
-    left: 19px; top: 78px; width: 1322px; display: flex; align-items: center; gap: 12px;
+  .genera-fixed .pl-overview > * { position: absolute; margin: 0; }
+  .genera-fixed .pl-eyebrow {
+    left: 24px; top: 24px; font-family: var(--font-display); font-size: 11px;
+    font-weight: 700; letter-spacing: .08em; color: var(--accent-blue-strong);
   }
-  .genera-fixed .pl-nome-input { width: 340px; }
+  .genera-fixed .pl-overview .pl-nome {
+    left: 24px; top: 42px; width: 900px; height: 25px; line-height: 25px;
+    font-family: var(--font-display); font-size: 21px; font-weight: 700;
+    color: var(--text-heading); white-space: nowrap; overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .genera-fixed .pl-meta {
+    left: 24px; top: 71px; width: 900px; height: 16px; line-height: 16px;
+    font-size: 13px; color: var(--text-body);
+  }
+  .genera-fixed .pl-cap-label {
+    left: 24px; top: 103px; font-family: var(--font-display); font-size: 13px;
+    font-weight: 600; color: var(--text-heading);
+  }
+  /* il valore e' ancorato a DESTRA come nel disegno (x 1150 + 178 = 1328,
+     cioe' il bordo interno della card) */
+  .genera-fixed .pl-cap-value {
+    left: 24px; top: 103px; width: 1328px; text-align: right;
+    font-family: var(--font-display); font-size: 13px; font-weight: 600;
+    color: var(--accent-blue-strong);
+  }
+  .genera-fixed .pl-cap-track {
+    left: 24px; top: 127px; width: 1328px; height: 10px;
+    background: var(--border-soft); border-radius: 5px; overflow: hidden;
+  }
+  .genera-fixed .pl-cap-fill {
+    position: absolute; left: 0; top: 0; height: 100%; width: 0;
+    background: var(--accent-blue-strong); border-radius: 5px;
+    transition: width .25s ease;
+  }
+  .genera-fixed .pl-cap-hint {
+    left: 24px; top: 145px; width: 1328px; font-size: 12px;
+    color: var(--text-muted); opacity: .8;
+  }
+  /* i due riquadri dei fatti: 658 di larghezza, il secondo a +670 */
+  .genera-fixed .pl-fact {
+    top: 175px; height: 40px; width: 658px;
+    display: flex; align-items: center; gap: 12px; padding: 0 12px;
+    box-sizing: border-box; border-radius: 10px;
+    background: var(--bg-card-soft);
+    font-size: 13px; color: var(--text-heading);
+  }
+  .genera-fixed .pl-fact-1 { left: 24px; }
+  .genera-fixed .pl-fact-2 { left: 694px; }
+  .genera-fixed .pl-dot {
+    width: 8px; height: 8px; border-radius: 50%; flex: none;
+    background: var(--accent-blue-strong);
+  }
+  .genera-fixed .pl-clock {
+    width: 16px; height: 16px; flex: none; border-radius: 50%;
+    border: 1.5px solid currentColor; position: relative; opacity: .75;
+  }
+  .genera-fixed .pl-clock::before {
+    content: ''; position: absolute; left: 50%; top: 3px;
+    width: 1.5px; height: 5px; background: currentColor;
+  }
+  .genera-fixed .pl-clock::after {
+    content: ''; position: absolute; left: 50%; top: 50%;
+    width: 4px; height: 1.5px; background: currentColor;
+  }
+  /* La rinomina non e' nel wireframe: sta nella fascia libera in alto a
+     destra della card, dove il disegno non disegna niente. Toglierla
+     sarebbe togliere una funzione che c'era gia'. */
+  .genera-fixed .pl-rinomina {
+    left: 940px; top: 36px; width: 412px;
+    display: flex; align-items: center; gap: 8px; justify-content: flex-end;
+  }
+  .genera-fixed .pl-rinomina .text-input { width: 150px; }
+  .genera-fixed .pl-rinomina button { white-space: nowrap; }
   .genera-fixed .btn-pericolo {
     border: none; border-radius: 15px; background: var(--accent-red);
-    color: #fff; font-family: var(--font-display); font-size: 14px; font-weight: 600;
-    padding: 8px 18px; cursor: pointer; margin-left: auto;
+    color: #fff; font-family: var(--font-display); font-size: 13px;
+    font-weight: 600; padding: 7px 14px; cursor: pointer;
   }
-  .genera-fixed .pl-card .mini-structure-label { top: 150px; }
-  .genera-fixed .pl-card .mini-structure { top: 167px; }
 
-  /* elenco dei brani: righe riordinabili */
-  .genera-fixed .pl-toolkit .pl-songs {
-    left: 23px; top: 60px; width: 1314px; height: 250px;
-    overflow-y: auto; overflow-x: hidden; display: flex; flex-direction: column; gap: 6px;
+  /* ---- elenco di tutte le playlist: (1440,250) 440x269 ---- */
+  .genera-fixed .pl-nav {
+    position: absolute; left: 1440px; top: 250px; width: 440px; height: 269px;
+    background: var(--bg-card); border: 1px solid var(--border-soft);
+    border-radius: var(--radius-card); box-sizing: border-box;
+  }
+  .genera-fixed .pl-nav > * { position: absolute; margin: 0; }
+  .genera-fixed .pl-nav-title {
+    left: 16px; top: 16px; font-family: var(--font-display); font-size: 15px;
+    font-weight: 700; color: var(--text-heading);
+  }
+  .genera-fixed .pl-nav-count {
+    left: 16px; top: 37px; font-size: 12px; color: var(--text-body);
+  }
+  .genera-fixed .pl-nav-backup {
+    right: 16px; top: 14px; border: 1px solid var(--input-border);
+    background: transparent; color: var(--text-body); cursor: pointer;
+    border-radius: var(--radius-pill); font-size: 12px; padding: 4px 10px;
+  }
+  .genera-fixed .pl-nav-backup:hover { border-color: var(--accent-blue-strong); }
+  .genera-fixed .pl-nav-list {
+    left: 16px; top: 63px; width: 408px; height: 190px;
+    overflow-y: auto; overflow-x: hidden;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .genera-fixed .pl-nav-list::-webkit-scrollbar { width: 7px; }
+  .genera-fixed .pl-nav-list::-webkit-scrollbar-thumb {
+    background: var(--accent-blue-strong); border-radius: 4px;
+  }
+  /* la scheda: 376x58, icona 32x32 a sinistra, durata a destra */
+  .genera-fixed .pl-card-row {
+    flex: none; width: 376px; height: 58px; box-sizing: border-box;
+    display: flex; align-items: center; gap: 12px; padding: 0 12px;
+    border: 1px solid var(--border-soft); border-radius: 10px;
+    background: var(--bg-card-soft); cursor: pointer;
+  }
+  .genera-fixed .pl-card-row:hover { border-color: var(--accent-blue-strong); }
+  .genera-fixed .pl-card-row.selected {
+    border-color: var(--accent-blue-strong);
+    box-shadow: inset 0 0 0 1px var(--accent-blue-strong);
+  }
+  .genera-fixed .pl-card-icon {
+    width: 32px; height: 32px; flex: none; border-radius: 8px;
+    background: var(--bg-card); border: 1px solid var(--border-soft);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .genera-fixed .pl-card-row.selected .pl-card-icon {
+    background: var(--accent-blue-strong); border-color: var(--accent-blue-strong);
+  }
+  .genera-fixed .pl-card-icon img { width: 16px; height: 16px; }
+  .genera-fixed .pl-card-testi { flex: 1 1 auto; min-width: 0; }
+  .genera-fixed .pl-card-nome {
+    display: block; font-family: var(--font-display); font-size: 13px;
+    font-weight: 700; color: var(--text-heading);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .genera-fixed .pl-card-meta {
+    display: block; font-size: 11px; color: var(--text-body);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .genera-fixed .pl-card-dur {
+    flex: none; font-size: 12px; color: var(--text-body);
+    font-variant-numeric: tabular-nums;
+  }
+  .genera-fixed .pl-nav.is-empty .pl-nav-list { display: none; }
+  .genera-fixed .pl-nav .song-panel-empty { left: 16px; top: 90px; width: 408px;
+    display: none; text-align: center; }
+  .genera-fixed .pl-nav.is-empty .song-panel-empty { display: block; }
+
+  /* ---- barra strumenti: (40,543) 1840x48 ----
+     Le coordinate dei quattro elementi sono RELATIVE alla barra, come nel
+     wireframe: titolo (0,2), sottotitolo (0,30), ricerca (925,6),
+     ordinamento (1183,6). Cosi' spostare la barra li sposta tutti. */
+  .genera-fixed .pl-toolbar {
+    position: absolute; left: 40px; top: 543px; width: 1840px; height: 48px;
+  }
+  .genera-fixed .pl-toolbar > * { position: absolute; margin: 0; }
+  .genera-fixed .pl-tracks-title {
+    left: 0; top: 2px;
+    font-family: var(--font-display); font-size: 21px; font-weight: 700;
+    color: var(--text-heading);
+  }
+  .genera-fixed .pl-tracks-sub {
+    left: 0; top: 32px; font-size: 12px; color: var(--text-body);
+  }
+  .genera-fixed .pl-search {
+    left: 925px; top: 6px; width: 250px; height: 36px;
+  }
+  .genera-fixed .pl-search .text-input {
+    width: 100%; height: 36px; box-sizing: border-box; padding-left: 36px;
+  }
+  .genera-fixed .pl-search-icon {
+    position: absolute; left: 12px; top: 10px; width: 14px; height: 14px;
+    border: 1.6px solid var(--text-body); border-radius: 50%; opacity: .7;
+  }
+  .genera-fixed .pl-search-icon::after {
+    content: ''; position: absolute; left: 11px; top: 11px;
+    width: 6px; height: 1.6px; background: var(--text-body);
+    transform: rotate(45deg);
+  }
+  /* Il menu a tendina eredita da .text-input un riempimento pensato per una
+     casella di testo, e dentro 36px di altezza il testo finiva tagliato a
+     meta'. Si vedeva solo nella finestra vera: nel browser il select e'
+     disegnato dal sistema in un altro modo. Qui riempimento e interlinea
+     sono quelli di un select. */
+  .genera-fixed .pl-ordina {
+    left: 1183px; top: 6px; width: 143px; height: 36px;
+    padding: 0 8px; line-height: 34px; box-sizing: border-box;
+  }
+
+  /* ---- tabella dei brani: (40,603) 1326x446 ---- */
+  .genera-fixed .pl-table {
+    position: absolute; left: 40px; top: 603px; width: 1326px; height: 446px;
+    box-sizing: border-box; border: 1px solid var(--border-soft);
+    border-radius: var(--radius-card); background: var(--bg-card);
+    overflow: hidden;
+  }
+  .genera-fixed .pl-thead {
+    height: 35px; display: flex; align-items: center; gap: 12px;
+    padding: 0 12px; box-sizing: border-box;
+    border-bottom: 1px solid var(--border-soft);
+    font-family: var(--font-display); font-size: 11px; font-weight: 700;
+    letter-spacing: .06em; color: var(--text-body);
+  }
+  .genera-fixed .pl-th-brano { margin-left: 34px; }
+  .genera-fixed .pl-th-dur { margin-left: auto; margin-right: 330px; }
+  .genera-fixed .pl-songs {
+    height: 410px; overflow-y: auto; overflow-x: hidden;
+    display: flex; flex-direction: column;
   }
   .genera-fixed .pl-songs::-webkit-scrollbar { width: 6px; }
   .genera-fixed .pl-songs::-webkit-scrollbar-thumb {
     background: var(--border-soft); border-radius: 3px;
   }
+  /* la riga: 64 di altezza, come nel disegno */
   .genera-fixed .pl-riga {
-    display: flex; align-items: center; gap: 14px; flex: none;
-    height: 44px; padding: 0 14px; border-radius: 8px;
-    background: var(--bg-card-soft); font-size: 14px; color: var(--text-heading);
+    flex: none; height: 64px; box-sizing: border-box;
+    display: flex; align-items: center; gap: 12px; padding: 0 12px;
+    border-bottom: 1px solid var(--border-soft);
   }
-  .genera-fixed .pl-riga:hover { background: #E7F3FF; }
-  .genera-fixed .pl-riga .pl-pos {
-    font-family: var(--font-display); font-weight: 700; color: var(--text-muted);
-    width: 28px; flex: none;
+  .genera-fixed .pl-riga:hover { background: var(--bg-card-soft); }
+  .genera-fixed .pl-riga.scelta {
+    background: var(--bg-card-alt);
+    box-shadow: inset 0 0 0 1px var(--accent-blue-strong);
   }
-  .genera-fixed .pl-riga .pl-titolo {
-    flex: 1; font-family: var(--font-display); font-weight: 600;
+  .genera-fixed .pl-maniglia {
+    flex: none; width: 22px; text-align: center; cursor: grab;
+    color: var(--text-body); opacity: .5; font-size: 14px; line-height: 1;
+  }
+  .genera-fixed .pl-riga input[type=checkbox] { flex: none; width: 18px; height: 18px; }
+  .genera-fixed .pl-pos {
+    flex: none; width: 34px; font-family: var(--font-display);
+    font-size: 13px; font-weight: 700; color: var(--text-heading);
+    font-variant-numeric: tabular-nums;
+  }
+  .genera-fixed .pl-artista {
+    flex: none; width: 150px; font-size: 13px; color: var(--text-body);
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
-  .genera-fixed .pl-riga .pl-dur { color: var(--text-body); flex: none; }
+  .genera-fixed .pl-titolo {
+    flex: 1 1 auto; min-width: 0; font-family: var(--font-display);
+    font-size: 13px; font-weight: 700; color: var(--text-heading);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .genera-fixed .pl-colpi {
+    flex: none; width: 128px; display: flex; align-items: center; gap: 6px;
+    font-size: 12px; color: var(--text-body);
+  }
+  .genera-fixed .pl-colpi .pl-dot { width: 8px; height: 8px; }
+  .genera-fixed .pl-colpi.non-letto { opacity: .7; font-style: italic; }
+  .genera-fixed .pl-dur,
+  .genera-fixed .pl-bpm {
+    flex: none; width: 76px; text-align: right; font-size: 13px;
+    color: var(--text-body); font-variant-numeric: tabular-nums;
+  }
   .genera-fixed .pl-riga button {
     border: none; background: transparent; cursor: pointer; flex: none;
     width: 26px; height: 26px; border-radius: 50%;
     color: var(--accent-blue-strong); font-size: 14px; line-height: 26px;
   }
-  .genera-fixed .pl-riga button:hover { background: #DFF0FF; }
+  .genera-fixed .pl-riga button:hover { background: var(--bg-card-alt); }
   .genera-fixed .pl-riga button.pl-togli { color: var(--accent-red); }
-  .genera-fixed .pl-riga button.pl-togli:hover { background: #FFD5D6; }
   .genera-fixed .pl-riga button:disabled { color: var(--border-soft); cursor: default; background: none; }
-  .genera-fixed .pl-nota { left: 23px; top: 318px; width: 1314px; margin: 0; }
-  .genera-fixed .pl-toolkit .tk-stats { width: 600px; }
+
+  /* ---- pannello operazioni: (1405,603) 471x446 ---- */
+  .genera-fixed .pl-ops {
+    position: absolute; left: 1405px; top: 603px; width: 471px; height: 446px;
+    box-sizing: border-box; border: 1px solid var(--accent-blue-strong);
+    border-radius: var(--radius-card); background: var(--bg-card);
+  }
+  .genera-fixed .pl-ops > * { position: absolute; margin: 0; }
+  .genera-fixed .pl-ops-bar {
+    left: 16px; top: 24px; width: 439px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .genera-fixed .pl-ops-count {
+    font-family: var(--font-display); font-size: 15px; font-weight: 700;
+    color: var(--text-heading);
+  }
+  .genera-fixed .pl-ops-clear {
+    border: none; background: transparent; cursor: pointer;
+    color: var(--accent-blue-strong); font-size: 12px;
+  }
+  .genera-fixed .pl-ops-clear:hover { text-decoration: underline; }
+  /* il gruppo COPIA/SPOSTA: 439x37.5, la meta' sinistra larga 211 */
+  .genera-fixed .pl-ops-toggle {
+    left: 16px; top: 87px; width: 439px; height: 38px;
+    display: flex; border-radius: 8px; overflow: hidden;
+    border: 1px solid var(--border-soft);
+  }
+  .genera-fixed .pl-ops-toggle button {
+    flex: 1 1 0; border: none; cursor: pointer;
+    background: var(--bg-card-soft);
+    color: var(--text-body); font-family: var(--font-display);
+    font-size: 13px; font-weight: 700; letter-spacing: .06em;
+  }
+  .genera-fixed .pl-ops-toggle button.attivo {
+    background: var(--accent-blue-strong); color: #fff;
+  }
+  .genera-fixed .pl-ops-hint {
+    left: 16px; top: 136px; width: 439px; text-align: center;
+    font-family: var(--font-display); font-size: 13px; font-weight: 600;
+    color: var(--accent-blue-strong);
+  }
+  .genera-fixed .pl-ops-dest {
+    left: 16px; top: 170px; width: 439px; height: 208px;
+    overflow-y: auto; overflow-x: hidden;
+    display: flex; flex-direction: column; gap: 12px;
+  }
+  .genera-fixed .pl-ops-dest::-webkit-scrollbar { width: 7px; }
+  .genera-fixed .pl-ops-dest::-webkit-scrollbar-thumb {
+    background: var(--accent-blue-strong); border-radius: 4px;
+  }
+  .genera-fixed .pl-dest-riga {
+    flex: none; width: 423px; height: 38px; box-sizing: border-box;
+    display: flex; align-items: center; gap: 8px; padding: 0 12px;
+    border: 1px solid var(--border-soft); border-radius: 8px;
+    cursor: pointer; font-size: 13px; color: var(--text-heading);
+  }
+  .genera-fixed .pl-dest-riga:hover { border-color: var(--accent-blue-strong); }
+  .genera-fixed .pl-dest-riga input[type=radio] { flex: none; width: 14px; height: 14px; }
+  .genera-fixed .pl-dest-riga span {
+    flex: 1 1 auto; min-width: 0;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .genera-fixed .pl-ops-conferma {
+    left: 286px; top: 388px; width: 169px; height: 45px;
+    border: none; border-radius: 10px; cursor: pointer;
+    background: var(--accent-blue-strong); color: #fff;
+    font-family: var(--font-display); font-size: 15px; font-weight: 700;
+  }
+  .genera-fixed .pl-ops-conferma:disabled {
+    background: var(--border-soft); color: var(--text-body); cursor: default;
+  }
+
+  /* la nota di esito: sotto la tabella, nello spazio che resta */
+  .genera-fixed .pl-nota {
+    position: absolute; left: 40px; top: 1053px; width: 1326px; margin: 0;
+    font-size: 12px;
+  }
+
+  /* ================= disposizione impilata =================
+     Sotto i 1440px di finestra il canvas passa da 1920 a 1448 e i blocchi
+     vanno impilati. NON e' un caso di bordo: la finestra standalone del
+     Playlist Manager e' 1100x750, quindi impilata e' la forma che si vede
+     quasi sempre.
+
+     PRIMO TENTATIVO SBAGLIATO (09/09/2026): avevo tolto il posizionamento
+     assoluto (`position: static`) per lasciare che i blocchi si impilassero
+     da soli nel flusso. Il contenitore pero' resta ancorato a (0,0), quindi
+     i blocchi sono partiti da li' finendo SOPRA l'intestazione, sovrapposti
+     fra loro. Si vedeva solo guardando la pagina: le misure dicevano
+     "impilati" ed era vero, ma nel posto sbagliato.
+
+     Qui si resta sulle coordinate assolute e si cambiano solo i numeri - lo
+     stesso metodo che il resto del progetto usa gia' per questa modalita'.
+     Tutto deve stare entro 1420px di altezza, che e' quanto il canvas
+     impilato dichiara. */
+  .genera-fixed.stretta .pl-overview {
+    left: 44px; top: 250px; width: 1360px; height: 269px;
+  }
+  .genera-fixed.stretta .pl-overview .pl-nome,
+  .genera-fixed.stretta .pl-meta { width: 880px; }
+  .genera-fixed.stretta .pl-cap-value,
+  .genera-fixed.stretta .pl-cap-track,
+  .genera-fixed.stretta .pl-cap-hint { width: 1312px; }
+  .genera-fixed.stretta .pl-fact { width: 650px; }
+  .genera-fixed.stretta .pl-fact-2 { left: 686px; }
+  .genera-fixed.stretta .pl-rinomina { left: 924px; width: 412px; }
+
+  .genera-fixed.stretta .pl-nav {
+    left: 44px; top: 543px; width: 1360px; height: 200px;
+  }
+  .genera-fixed.stretta .pl-nav-list { width: 1328px; height: 120px; }
+  .genera-fixed.stretta .pl-card-row { width: 1328px; }
+
+  .genera-fixed.stretta .pl-toolbar {
+    left: 44px; top: 767px; width: 1360px;
+  }
+  .genera-fixed.stretta .pl-search { left: 900px; }
+  .genera-fixed.stretta .pl-ordina { left: 1160px; }
+
+  .genera-fixed.stretta .pl-table {
+    left: 44px; top: 839px; width: 1360px; height: 340px;
+  }
+  .genera-fixed.stretta .pl-songs { height: 304px; }
+
+  /* il pannello operazioni diventa una fascia larga: modo e conferma a
+     sinistra, destinazioni a destra, invece di una colonna alta 446 */
+  .genera-fixed.stretta .pl-ops {
+    left: 44px; top: 1203px; width: 1360px; height: 200px;
+  }
+  .genera-fixed.stretta .pl-ops-bar { width: 1328px; }
+  .genera-fixed.stretta .pl-ops-toggle { top: 52px; width: 500px; }
+  .genera-fixed.stretta .pl-ops-hint { top: 100px; width: 500px; text-align: left; }
+  .genera-fixed.stretta .pl-ops-dest {
+    left: 556px; top: 52px; width: 788px; height: 132px;
+  }
+  .genera-fixed.stretta .pl-dest-riga { width: 772px; }
+  .genera-fixed.stretta .pl-ops-conferma { left: 16px; top: 132px; }
+
+  .genera-fixed.stretta .pl-nota { left: 44px; top: 1409px; width: 1360px; }

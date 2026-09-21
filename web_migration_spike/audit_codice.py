@@ -287,11 +287,24 @@ if os.path.isfile(_dash):
         if not os.path.isfile(_f):
             continue
         _pag = io.open(_f, encoding='utf-8').read()
-        # senza_stringhe toglie commenti e stringhe: senza, un api().x()
-        # citato in un commento risultava una chiamata vera (successo
-        # subito, con list_songs nella pagina Playlist).
+        # QUI SI GUARDA IL TESTO GREZZO, DI PROPOSITO.
+        #
+        # Prima si passava da `senza_stringhe`, per non contare un api().x()
+        # citato dentro un commento. Bella idea, ma quella funzione non sa
+        # leggere il JS di oggi: un apostrofo italiano in un commento
+        # (`dell'hub`) le apre una stringa che non si chiude piu', e da li'
+        # in poi non vede piu' niente. Sulla pagina Playlist si mangiava il
+        # 78% dello script: dei quattordici metodi chiamati ne vedeva TRE, e
+        # il 09/09/2026 ha lasciato passare due inoltri mancanti
+        # (copy_song_to_playlist, move_song_to_playlist) che nell'exe
+        # sarebbero stati due pulsanti morti.
+        #
+        # Fra i due errori possibili si sceglie quello che si vede: sul
+        # grezzo, una chiamata commentata puo' far segnalare un metodo che
+        # non serve - una riga in piu' da leggere. Al contrario, un metodo
+        # davvero mancante non dava nessun segnale.
         _, _sc = scorpora(_pag)
-        _usati = sorted(set(re.findall(r'api\(\)\.(\w+)\(', senza_stringhe(_sc))))
+        _usati = sorted(set(re.findall(r'api\(\)\.(\w+)\(', _sc)))
         _mancanti, _ripiego = [], []
         for _m in _usati:
             if (_pref + _m) in _esposti:

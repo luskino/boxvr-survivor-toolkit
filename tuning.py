@@ -94,6 +94,27 @@ VALORI = {
         1.0, 0.5, 2.0, 'misurato',
         'Lo spazio libero prima e dopo una schivata. Tutte e dieci le '
         'schivate del repertorio ne hanno almeno un beat.'),
+    # C'era nel gruppo del pannello e il motore la leggeva
+    # (MIN_GAP_SCUDO_SQUAT_BEATS), ma non era mai stata dichiarata qui:
+    # `per_il_pannello` salta le chiavi che non esistono, quindi la manopola
+    # non compariva e il motore restava sul valore di ripiego, senza che
+    # nulla lo dicesse. Trovata il 19/09 dal controllo sulle manopole
+    # orfane, aggiunto proprio perche' questo genere di buco non si vede.
+    'respiro_fra_scudo_e_pugno_ms': (
+        280, 0, 800, 'misurato',
+        'Quanti MILLISECONDI almeno fra uno scudo e un pugno, in tutte e due '
+        'le direzioni. Vale insieme al respiro minimo in battute: comanda il '
+        'piu\' severo dei due. Serve perche\' mezzo beat non dura sempre '
+        'uguale - a 176 bpm sono 165 ms, e in VR lo scudo che diventa '
+        'diretto a quella distanza non si fa. Misurato su 9103 transizioni '
+        'ufficiali: il gioco non scende mai sotto i 204 ms, e per uscire '
+        'dallo scudo verso un pugno mai sotto i 286. A zero la manopola e\' '
+        'spenta e comanda la sola regola in battute.'),
+    'respiro_fra_scudo_e_squat': (
+        1.0, 0.5, 2.0, 'misurato',
+        'Lo spazio fra uno scudo e uno squat consecutivi: sono due '
+        'movimenti del corpo in direzioni opposte, e nel repertorio non '
+        'capitano mai vicini.'),
     'spostamento_massimo': (
         1.0, 0.25, 2.0, 'scelto',
         'Di quanto una mossa puo\' essere spostata in avanti per rispettare '
@@ -213,6 +234,54 @@ VALORI = {
         'BoxVR sta a 82.'),
     'colpi_al_minuto_medio': (74, 20, 200, 'misurato', 'Come sopra, preset Medio.'),
     'colpi_al_minuto_intenso': (88, 20, 200, 'misurato', 'Come sopra, preset Intenso.'),
+    # ------------------------------------------- densita' imposta a mano
+    'colpi_al_minuto_forzati': (
+        0, 0, 200, 'scelto',
+        'Quanti colpi al minuto vuoi, punto. A zero comandano i tre preset '
+        'qui sopra; sopra lo zero vince questo e i preset vengono ignorati. '
+        'Il tool aggiunge o toglie colpi distribuendoli in modo uniforme sul '
+        'brano e rifa\' il controllo di giocabilita\': se il numero chiesto '
+        'non e\' eseguibile, ci si ferma al massimo che lo e\'.'),
+    'serie_di_diretti_massima': (
+        4, 2, 12, 'scelto',
+        'Quanti colpi al massimo puo\' avere una serie di diretti in rapida '
+        'successione. Vale sia per le serie a lati alternati sia per quelle '
+        'che restano sullo stesso braccio.'),
+    'respiro_dentro_la_serie_ms': (
+        0, 0, 800, 'scelto',
+        'La distanza fra un colpo e il successivo DENTRO una serie di '
+        'diretti, in millisecondi. A zero la serie usa un beat pieno, come '
+        'ha sempre fatto. Sopra lo zero comanda questo numero, e solo dentro '
+        'le serie: possono cosi\' correre piu\' fitte del resto della '
+        'coreografia, perche\' due diretti di fila si prendono molto piu\' '
+        'facilmente di due mosse qualsiasi.'),
+    # ------------------------------------------------------------ i silenzi
+    'distanza_minima_fra_scudi_s': (
+        2.0, 0.0, 4.0, 'misurato',
+        'Quanti SECONDI almeno fra uno scudo e il successivo, perche\' si '
+        'vedano tutti e due. Nel gioco due scudi nascono nello stesso punto '
+        'e viaggiano in fila: quello davanti copre quello dietro, che '
+        'compare solo quando colpisci il primo. Il volo dura due secondi '
+        '(letto nel codice: travelTimeBase 2.0 meno travelTimeCue), quindi '
+        'sotto quella distanza i due sono nel corridoio insieme. A zero il '
+        'controllo e\' spento e si torna al comportamento del gioco, dove il '
+        '37% delle coppie di scudi sta sotto i due secondi. Lo scudo di '
+        'troppo viene tolto, non spostato.'),
+    'silenzio_massimo_battute': (
+        8, 0, 64, 'scelto',
+        'Quante battute di fila possono passare senza nessun colpo. Oltre '
+        'questo numero e\' un silenzio, e viene riempito con diretti finche\' '
+        'non rientra. A zero la manopola e\' spenta e il brano puo\' tacere '
+        'quanto vuole. Misurato sui workout gia\' installati: meta\' dei '
+        'brani ha almeno un buco oltre le otto battute, e il peggiore ne '
+        'dura sessantasei, cioe\' ventidue secondi in mezzo al brano.'),
+    'silenzi_ammessi': (
+        1, 0, 20, 'scelto',
+        'Quanti silenzi oltre quel tetto si accetta di lasciare intatti. Non '
+        'sono i primi che capitano: restano i piu\' giustificati dalla '
+        'musica, cioe\' quelli che cadono nei punti a energia piu\' bassa. A '
+        'zero non ne sopravvive nessuno; a uno resta la pausa vera del '
+        'brano, che quasi ogni pezzo ha, e cadono tutte le altre.'),
 }
 
 NOME_FILE = 'tuning.json'
@@ -393,7 +462,8 @@ GRUPPI = [
          'respiro_minimo', 'respiro_fra_colpi_stesso_lato',
          'respiro_dopo_swing_stesso_lato', 'respiro_dopo_swing_altro_lato',
          'respiro_prima_di_uno_swing', 'respiro_attorno_schivata',
-         'respiro_fra_scudo_e_squat',
+         'respiro_fra_scudo_e_squat', 'respiro_fra_scudo_e_pugno_ms',
+         'distanza_minima_fra_scudi_s',
          'spostamento_massimo', 'catena_massima_di_squat',
          'preferenza_squat_contro_scudo')),
     ('Solo sulla parte generata dal tool',
@@ -403,6 +473,17 @@ GRUPPI = [
          'colpi_al_minuto_leggero', 'colpi_al_minuto_medio',
          'colpi_al_minuto_intenso', 'variazione_dei_pattern_leggero',
          'variazione_dei_pattern_medio', 'variazione_dei_pattern_intenso')),
+    ('Densita\', silenzi e serie di diretti',
+     'Il numero di colpi lo decidi tu, e i preset si fanno da parte. Le '
+     'serie di diretti hanno regole loro, perche\' due colpi dritti di fila '
+     'si prendono molto piu\' facilmente di due mosse qualsiasi. I silenzi '
+     'sono la faccia opposta: quanto a lungo il brano puo\' tacere, e quante '
+     'volte.', (
+         'colpi_al_minuto_forzati',
+         'silenzio_massimo_battute',
+         'silenzi_ammessi',
+         'serie_di_diretti_massima',
+         'respiro_dentro_la_serie_ms')),
     ('Solo sui colpi che batti tu',
      'Riguardano i marker: come vengono filtrati, agganciati e quanto '
      'possono infischiarsene delle regole.', (

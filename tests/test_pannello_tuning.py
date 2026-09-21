@@ -70,6 +70,9 @@ def pesca(sorgente, nome):
 
 
 def main():
+    # prima di tutto il resto: una manopola fuori dai gruppi non
+    # arriva al pannello, e non se ne accorge nessuno
+    controlla_nessuna_manopola_orfana(prova)
     sorgente = io.open(PAGINA, encoding='utf-8').read()
     m = re.search(r'<script(?![^>]*src=)[^>]*>(.*?)</script>', sorgente, re.S)
     js = m.group(1) if m else ''
@@ -189,6 +192,24 @@ const DATI = __DATI__;
     prova(fuori['esporta'] and fuori['elimina'],
           'e su «Predefinito» esporta ed elimina sono spenti: non e\' un '
           'metodo, e\' l\'assenza di metodo')
+
+
+def controlla_nessuna_manopola_orfana(prova):
+    """Ogni chiave di VALORI deve stare in almeno un gruppo del pannello."""
+    import tuning
+    nei_gruppi = set()
+    for _titolo, _spiega, chiavi in tuning.GRUPPI:
+        nei_gruppi.update(chiavi)
+    orfane = sorted(set(tuning.VALORI) - nei_gruppi)
+    prova(not orfane,
+          'nessuna manopola resta fuori dal pannello',
+          ('invisibili: ' + ', '.join(orfane)) if orfane
+          else '%d manopole, tutte in un gruppo' % len(tuning.VALORI))
+    # e il contrario: un gruppo che nomina una chiave inesistente
+    fantasmi = sorted(nei_gruppi - set(tuning.VALORI))
+    prova(not fantasmi,
+          'e nessun gruppo nomina una manopola che non esiste',
+          ('fantasmi: ' + ', '.join(fantasmi)) if fantasmi else '')
 
 
 if __name__ == '__main__':

@@ -589,6 +589,36 @@ MIN_GAP_ARM_SIDECAR_BEATS = _reg('respiro_fra_i_tuoi_colpi_stesso_lato', 1.225)
 # fanno.
 MIN_GAP_SCUDO_SQUAT_BEATS = _reg('respiro_fra_scudo_e_squat', 1.0)
 
+# Il pavimento in millisecondi fra scudo e pugno. La regola in battute resta
+# quella di sempre (mezzo beat, fedele al gioco); questa le si affianca e
+# vince quando il brano corre, perche' mezzo beat a 176 bpm sono 165 ms.
+#
+# Segnalato in VR il 21/09 su Kanine - Light It Up: "vengono alternati
+# troppo velocemente e di punto in bianco scudi e colpi diretti". Misurato
+# su 9103 transizioni scudo<->pugno di 423 brani ufficiali: il minimo
+# assoluto e' 204 ms (pugno -> scudo) e 286 ms per uscire dallo scudo verso
+# un pugno. La coreografia segnalata stava a 163-165 ms in tutti e due i
+# versi, cioe' sotto qualunque cosa il gioco abbia mai pubblicato.
+MIN_GAP_SCUDO_PUGNO_MS = _reg('respiro_fra_scudo_e_pugno_ms', 280)
+
+# Quanto devono stare lontani due scudi perche' si vedano tutti e due.
+#
+# Letto nell'IL: `MoveCueFactoryBoxVR.Spawn` prende la posizione del
+# bersaglio da `targetPositions` usando il NOME della mossa come chiave, e
+# mette sempre la stessa z (`spawnZ`). Due scudi nascono percio' nello
+# stesso punto, in fila: il primo copre il secondo. Il volo dura
+# `travelTimeBase - travelTimeCue`, e nel modulo i due valori sono 2.0 e
+# 0.0 - da cui i due secondi di default.
+#
+# Segnalato il 21/09: "se i colpi sono rapidi non riesco a vedere in tempo
+# gli scudi, il successivo appare solo dopo che colpisci il primo".
+MIN_DISTANZA_SCUDI_S = _reg('distanza_minima_fra_scudi_s', 2.0)
+
+# I pugni veri: ARM_MOVES comprende anche lo SCUDO, che braccio lo e' ma
+# pugno no. Senza questa distinzione la regola qui sopra si applicherebbe
+# anche a scudo -> scudo.
+PUGNI = frozenset((MOVE_JAB, MOVE_HOOK, MOVE_UPPERCUT))
+
 # Quanti SQUAT di fila al massimo. Segnalato in VR il 07/09 - «gli squat
 # consecutivi, quando ci sono, sono troppo presenti e lunghi» - e misurato:
 # catene da otto nella modalita' «Solo marker». Il repertorio ufficiale
@@ -708,7 +738,47 @@ def _same_side(a, b):
     return a['moveChannel'] // 2 == b['moveChannel'] // 2
 
 
-def _required_gap_beats(prev, cur):
+def _lato_di(azione):
+    """0 = braccio sinistro (corsie Front), 1 = destro (corsie Back).
+
+    E' la stessa divisione che usa `_same_side`, tirata fuori perche' serve
+    anche a chi deve SCEGLIERE un lato, non solo a confrontarne due.
+    """
+    return int(azione.get('moveChannel', CH_FRONT)) // 2
+
+
+def _stessa_serie(a_gruppo, b_gruppo):
+    """I due gruppi appartengono alla STESSA serie di diretti?
+
+    Serve alla deroga sul respiro dentro le serie: due serie diverse che
+    capitano vicine devono restare due cose distinte, altrimenti il passo
+    stretto scelto per l'interno di una raffica si applicherebbe anche fra
+    una raffica e la successiva.
+    """
+    serie = {a.get('_serie') for a in a_gruppo} | {b.get('_serie') for b in b_gruppo}
+    return len(serie) == 1 and None not in serie
+
+
+def _required_gap_beats(prev, cur, beat_len=None):
+    """Distanza minima in beat fra due mosse consecutive.
+
+    Involucro attorno a `_regola_in_battute`, che contiene le regole vere.
+    Qui si applica l'unico vincolo che NON e' esprimibile in battute: il
+    pavimento in millisecondi fra scudo e pugno. Senza `beat_len` non c'e'
+    modo di convertirlo, e la funzione si comporta esattamente come prima -
+    cosi' un richiamante che non ha la durata del beat sottomano non cambia
+    comportamento in silenzio.
+    """
+    base = _regola_in_battute(prev, cur)
+    if not beat_len or MIN_GAP_SCUDO_PUGNO_MS <= 0:
+        return base
+    a, b = prev['moveType'], cur['moveType']
+    if (a == MOVE_BLOCK and b in PUGNI) or (b == MOVE_BLOCK and a in PUGNI):
+        return max(base, (MIN_GAP_SCUDO_PUGNO_MS / 1000.0) / beat_len)
+    return base
+
+
+def _regola_in_battute(prev, cur):
     """Distanza minima in beat fra due mosse consecutive, per tipo e lato.
 
     Il recupero lungo (`MIN_GAP_ARM_BEATS`) vale solo per due colpi di braccia
@@ -826,7 +896,17 @@ def _coppia_ammessa(prec, cur, beat_len, sidecar_min_gap_s):
                  or (prec['moveType'] not in SWING_MOVES
                      and cur['moveType'] not in SWING_MOVES))):
         return distanza >= sidecar_min_gap_s - 1e-9
-    return distanza / beat_len >= _required_gap_beats(prec, cur) - 1e-6
+    # Dentro una serie di diretti comanda il passo scelto dall'utente, come
+    # in _fits. Va ripetuto QUI perche' la cascata finale
+    # (cascata_swing_diretto) passa da questa funzione, non da _fits: senza,
+    # la serie passava il piazzamento intera e veniva diradata subito dopo -
+    # cinque colpi a 180 ms tornavano due, e la manopola sembrava non fare
+    # niente.
+    if (PASSO_SERIE_S > 0 and _stessa_serie([prec], [cur])
+            and prec['moveType'] not in OBSTACLE_MOVES
+            and cur['moveType'] not in OBSTACLE_MOVES):
+        return distanza >= PASSO_SERIE_S - 1e-9
+    return distanza / beat_len >= _required_gap_beats(prec, cur, beat_len) - 1e-6
 
 
 def cascata_swing_diretto(azioni, beats, sidecar_min_gap_s=None):
@@ -1210,10 +1290,28 @@ def enforce_playability(actions, beats, min_gap_beats=None, snap_to_grid=True,
                 # allontanava. Adesso la larghezza della deroga e' un
                 # valore: `deroga_sui_tuoi_marker`.
                 need = sidecar_min_gap_s / beat_len
+            elif (PASSO_SERIE_S > 0
+                  and _stessa_serie(og, group)
+                  and all(a['moveType'] not in OBSTACLE_MOVES for a in og)
+                  and all(a['moveType'] not in OBSTACLE_MOVES for a in group)):
+                # DENTRO una serie di diretti comanda il passo scelto
+                # dall'utente, non il recupero braccio. E' la stessa logica
+                # della deroga sui marker qui sopra: il recupero braccio e'
+                # tarato su due mosse QUALSIASI, mentre una raffica di
+                # diretti in fila si prende molto piu' facilmente - e' il
+                # motivo per cui la manopola esiste. Senza questa deroga
+                # chiedere 200 ms non produceva niente: la serie veniva
+                # generata fitta e poi diradata qui, in silenzio.
+                #
+                # Vale solo fra colpi della STESSA serie e solo se nessuno
+                # dei due e' uno scudo/squat/schivata: quelli chiedono un
+                # movimento del corpo e restano governati dalla regola
+                # generale, come nella deroga sui marker.
+                need = PASSO_SERIE_S / beat_len
             elif ot < t:
-                need = max(_required_gap_beats(p, c) for p in og for c in group)
+                need = max(_required_gap_beats(p, c, beat_len) for p in og for c in group)
             else:
-                need = max(_required_gap_beats(p, c) for p in group for c in og)
+                need = max(_required_gap_beats(p, c, beat_len) for p in group for c in og)
             sj = _steps(ot)
             # Tolleranza per il jitter del rilevatore, SOLO quando almeno un
             # lato e' un accento audio vero ('_exact'): due timestamp reali
@@ -1367,6 +1465,32 @@ _FAST_CEILING = {'light': 0.30, 'medium': 0.65, 'high': 1.0}
 # gesto proprio.
 _COMBO_LENGTH = {'light': 2, 'medium': 3, 'high': 4}
 
+# Le due manopole dell'utente sulle serie di diretti. Stanno qui come
+# costanti di modulo e le riassegna rileggi_tuning, come tutte le altre.
+#
+# SERIE_MASSIMA taglia la lunghezza di QUALUNQUE serie, comprese quelle che
+# riempiono una finestra veloce - che prima potevano essere lunghe quanto la
+# finestra, cioe' senza tetto.
+#
+# PASSO_SERIE_S e' la distanza fra un colpo e il successivo DENTRO la serie,
+# in secondi. A 0 la serie resta sulla griglia a un beat di distanza, come ha
+# sempre fatto. Sopra lo zero la serie esce dalla griglia DI PROPOSITO: una
+# raffica di diretti si prende molto piu' facilmente di due mosse qualsiasi,
+# e tenerla legata al mezzo beat impediva proprio la cosa per cui esiste.
+SERIE_MASSIMA = 4
+PASSO_SERIE_S = 0.0
+
+# Le due manopole sui silenzi. SILENZIO_MASSIMO_BATTUTE e' quante battute di
+# fila possono passare senza un colpo; SILENZI_AMMESSI quanti buchi oltre
+# quel tetto si accetta di lasciare stare.
+#
+# Perche' esistono: build_move_actions salta i segmenti a intensita' zero
+# ("riposo vero: nessun evento"), e su un brano con una lunga parte calma
+# quel riposo diventa mezzo minuto di niente. Il calo di volume e' vero, ma
+# se l'utente ha chiesto una certa intensita' un minimo va tenuto comunque.
+SILENZIO_MASSIMO_BATTUTE = 8
+SILENZI_AMMESSI = 1
+
 # Quota di raffiche che usa un ritmo euclideo invece del solito _jab_combo -
 # vedi _EUCLIDEAN_PATTERNS piu' sotto e il commento dove viene usata. Bassa
 # apposta: la raffica di diretti e' gia' validata in VR ("i momenti belli
@@ -1508,15 +1632,27 @@ def _jab_combo(beats, t_start, n, start_side=0, rng=None):
     i = bisect.bisect_left(grid, t_start)
     if i > 0 and (i >= len(grid) or abs(grid[i - 1] - t_start) <= abs(grid[i] - t_start)):
         i -= 1
+    # Il passo scelto dall'utente stacca la serie dalla griglia: l'aggancio
+    # resta solo per il PRIMO colpo (che deve cadere sulla musica), poi si
+    # procede a distanza fissa. Senza questo, chiedere 200 ms su un brano a
+    # 120 bpm non avrebbe potuto dare altro che 250 o 500.
+    passo = float(PASSO_SERIE_S or 0.0)
+    fine = ts[-1]
+    serie_id = '%.4f' % (grid[i] if i < len(grid) else t_start)
     out = []
     move_type = MOVE_JAB
     for k in range(n):
-        j = i + k * 2                     # 2 passi di griglia = 1 beat
-        if j >= len(grid):
-            break
+        if passo > 0:
+            t = grid[i] + k * passo
+            if t > fine:
+                break
+        else:
+            j = i + k * 2                 # 2 passi di griglia = 1 beat
+            if j >= len(grid):
+                break
+            t = grid[j]
         if k > 0:
             move_type = _sample_next_arm_move(move_type, rng)
-        t = grid[j]
         out.append({
             'startTime': float(t),
             'beatNumber': _beat_number_at(beats, t),
@@ -1532,6 +1668,20 @@ def _jab_combo(beats, t_start, n, start_side=0, rng=None):
             # alternati - misurato accadere prima di questa protezione.
             '_protected': True,
             '_figure': 'arm_combo',   # tag di provenienza, solo per audit/debug
+            # Identifica QUESTA serie. La deroga sul respiro (vedi _fits)
+            # vale fra colpi della stessa serie: due serie diverse che
+            # capitano vicine restano due cose distinte e si rispettano le
+            # distanze normali.
+            '_serie': serie_id,
+            # A passo libero gli istanti NON sono di griglia, e vanno
+            # dichiarati come esatti: '_protected' da solo evita che la
+            # figura venga spezzata, ma il posizionamento la riaggancia
+            # comunque alla griglia piu' vicina, e a 180 ms su un brano a
+            # 120 bpm cinque colpi collassavano in tre. '_exact' e' lo
+            # stesso meccanismo gia' usato per gli accenti audio veri: il
+            # colpo sta li' perche' li' lo vogliamo, non perche' c'e' una
+            # casella.
+            '_exact': passo > 0,
         })
     return out
 
@@ -2044,7 +2194,8 @@ def _apply_rhythm_events(actions, events, beats, preset=DEFAULT_PRESET, rng=None
         fast_windows = []  # tetto 0 per il preset: la sezione veloce resta quella del pattern originale, non toccata
 
     burst_stride = _BURST_STRIDE.get(preset, 1)
-    combo_len = _COMBO_LENGTH.get(preset, 3)
+    serie_massima = max(2, int(SERIE_MASSIMA))
+    combo_len = min(_COMBO_LENGTH.get(preset, 3), serie_massima)
     ts_beats = [b['_triggerTime'] for b in beats]
 
     injected = []
@@ -2060,7 +2211,11 @@ def _apply_rhythm_events(actions, events, beats, preset=DEFAULT_PRESET, rng=None
             if rng.random() >= _fast_prob(e['start'], fast_ceiling):
                 continue
             n = sum(1 for t in ts_beats if e['start'] <= t < e['end'])
-            injected.extend(_jab_combo(beats, e['start'], max(2, n),
+            # il tetto scelto dall'utente vale anche qui: senza, una
+            # finestra veloce lunga produceva una serie lunga quanto la
+            # finestra, ignorando la manopola
+            n = min(max(2, n), serie_massima)
+            injected.extend(_jab_combo(beats, e['start'], n,
                                         start_side=rng.randint(0, 1), rng=rng))
             continue
         if e['type'] != 'burst':
@@ -2293,6 +2448,307 @@ def _place_moves_on_onsets(actions, song_onsets, seg_start_t, seg_end_t, target_
     return True
 
 
+def _densita_al_minuto(actions, durata_s):
+    """Colpi al minuto di una coreografia gia' costruita."""
+    if durata_s <= 0:
+        return 0.0
+    return len(actions) * 60.0 / durata_s
+
+
+def _posti_liberi(beats, actions, passo_griglia=2):
+    """Le posizioni di griglia dove non c'e' gia' un colpo.
+
+    `passo_griglia` 2 = un beat pieno (la griglia alterna beat e mezzi beat).
+    Si parte dal beat pieno perche' e' la posizione che il gioco usa di piu' e
+    quella che ha piu' probabilita' di sopravvivere al controllo di
+    giocabilita'; i mezzi beat si usano solo se i beat pieni non bastano.
+    """
+    grid = _grid_times(beats)
+    occupati = {round(a['startTime'], 3) for a in actions}
+    return [t for k, t in enumerate(grid)
+            if k % passo_griglia == 0 and round(t, 3) not in occupati]
+
+
+def _scegli_uniformi(elenco, quanti):
+    """`quanti` elementi presi da `elenco` a distanza regolare.
+
+    Non i primi `quanti`, non a caso: a passo costante lungo la lista. E' la
+    parte che rende la modifica UNIFORME sul brano - togliere (o aggiungere)
+    i primi N concentrerebbe tutto all'inizio, che e' esattamente cio' che
+    non si vuole quando si chiede una densita'.
+    """
+    n = len(elenco)
+    if quanti <= 0 or n == 0:
+        return []
+    if quanti >= n:
+        return list(elenco)
+    passo = n / float(quanti)
+    return [elenco[min(n - 1, int(i * passo))] for i in range(quanti)]
+
+
+def porta_ai_colpi_al_minuto(actions, beats, colpi_al_minuto, durata_s=None,
+                             rng=None):
+    """Aggiunge o toglie colpi finche' la densita' non e' quella chiesta.
+
+    E' la manopola `colpi_al_minuto_forzati`: quando l'utente la alza sopra
+    lo zero, vince sui tre preset. I preset restano a decidere COME e' fatta
+    la coreografia (quali mosse, quanto varia, dove sono i momenti densi);
+    questo passaggio decide solo QUANTI colpi ci sono in tutto.
+
+    Come si toglie: si scartano i colpi a distanza regolare lungo il brano,
+    e mai le figure protette (raffiche, accenti, marker dell'utente) - sono
+    le uniche cose che si riconoscono giocando, e diradarle le distrugge
+    mentre il resto della coreografia e' fatto di colpi intercambiabili.
+
+    Come si aggiunge: si riempiono le posizioni di griglia libere, sempre a
+    distanza regolare, con diretti a lati alternati - il colpo che chiede
+    meno spazio e quindi quello che ha piu' probabilita' di sopravvivere al
+    controllo di giocabilita'.
+
+    Il controllo di giocabilita' si rifa' DOPO, e ha l'ultima parola: se il
+    numero chiesto non e' eseguibile su quel brano, si resta al massimo che
+    lo e'. Per questo si fanno alcuni giri: ogni giro misura quanto e'
+    rimasto davvero invece di fidarsi di quanto si era aggiunto.
+    """
+    if not actions or not beats or not colpi_al_minuto:
+        return actions
+    ts = [b['_triggerTime'] for b in beats]
+    if durata_s is None:
+        durata_s = ts[-1] - ts[0] if len(ts) > 1 else 0.0
+    if durata_s <= 0:
+        return actions
+    voluti = int(round(float(colpi_al_minuto) * durata_s / 60.0))
+    if voluti <= 0:
+        return actions
+    rng = rng or random.Random('densita')
+
+    for _giro in range(4):
+        differenza = voluti - len(actions)
+        # entro l'uno per cento del bersaglio: e' finita. Inseguire l'ultimo
+        # colpo costerebbe un giro intero per una differenza che nessuno
+        # sente.
+        if abs(differenza) <= max(1, voluti // 100):
+            break
+
+        if differenza < 0:
+            # Si protegge solo cio' che si RICONOSCE giocando: le figure
+            # ('_protected': raffiche, accenti) e i marker dell'utente
+            # ('_sidecar'). NON '_exact': quello dice soltanto che il colpo
+            # e' stato agganciato a un attacco vero dell'audio, cosa che
+            # capita alla maggioranza dei colpi normali - escluderlo
+            # lasciava togliibile 1 colpo su 353, e la manopola non poteva
+            # diradare niente.
+            togliibili = [a for a in actions
+                          if not a.get('_protected') and not a.get('_sidecar')]
+            if not togliibili:
+                break
+            via = set(id(a) for a in _scegli_uniformi(
+                sorted(togliibili, key=lambda a: a['startTime']), -differenza))
+            actions = [a for a in actions if id(a) not in via]
+        else:
+            liberi = _posti_liberi(beats, actions, passo_griglia=2)
+            if len(liberi) < differenza:
+                # i beat pieni non bastano: si aprono anche i mezzi beat
+                liberi = _posti_liberi(beats, actions, passo_griglia=1)
+            if not liberi:
+                break
+            # Il lato lo detta il VICINO, non la parita' dell'indice.
+            # Alternando per indice, un colpo aggiunto poteva capitare sullo
+            # stesso braccio di quello che gia' stava mezzo beat prima: due
+            # diretti dello stesso lato vogliono un beat pieno, quindi il
+            # controllo di giocabilita' li scartava o li lasciava stretti.
+            # Guardando il vicino si sceglie il braccio libero.
+            ordinate = sorted(actions, key=lambda a: a['startTime'])
+            tempi = [a['startTime'] for a in ordinate]
+            nuovi = []
+            for k, t in enumerate(_scegli_uniformi(liberi, differenza)):
+                j = bisect.bisect_left(tempi, t)
+                prima = ordinate[j - 1] if j > 0 else None
+                canale = CH_FRONT if k % 2 == 0 else CH_BACK
+                if prima is not None and prima['moveType'] in ARM_MOVES:
+                    canale = CH_BACK if _lato_di(prima) == 0 else CH_FRONT
+                nuovi.append({
+                    'startTime': float(t),
+                    'beatNumber': _beat_number_at(beats, t),
+                    'moveType': MOVE_JAB,
+                    'moveChannel': _corsia_alta_o_bassa(MOVE_JAB, canale, rng),
+                    '_densita': True,   # da dove viene, per audit e debug
+                })
+            if not nuovi:
+                break
+            actions = actions + nuovi
+
+        actions.sort(key=lambda a: a['startTime'])
+        actions = enforce_playability(actions, beats)
+        actions.sort(key=lambda a: a['startTime'])
+
+    return actions
+
+
+def _scegli_centrati(elenco, quanti):
+    """`quanti` elementi presi al CENTRO di intervalli uguali.
+
+    Differisce da `_scegli_uniformi` per mezzo passo: li' il primo elemento
+    e' quello di indice 0, qui e' quello a meta' del primo intervallo. Con
+    un elemento solo la differenza e' tutta: inizio del vuoto contro centro
+    del vuoto.
+    """
+    n = len(elenco)
+    if quanti <= 0 or n == 0:
+        return []
+    if quanti >= n:
+        return list(elenco)
+    passo = n / float(quanti)
+    return [elenco[min(n - 1, int((i + 0.5) * passo))] for i in range(quanti)]
+
+
+def _battute_fra(ts_beat, t0, t1):
+    """Quante battute della griglia stanno fra due istanti.
+
+    Si contano gli INDICI dei beat e non i secondi divisi per la durata
+    media: su un brano che cambia passo la seconda misura mente proprio dove
+    servirebbe, cioe' nelle parti calme, che spesso sono anche le piu' lente.
+    """
+    i = bisect.bisect_right(ts_beat, t0 + 1e-6) - 1
+    j = bisect.bisect_right(ts_beat, t1 + 1e-6) - 1
+    return max(0, j - i)
+
+
+def _energia_al_tempo(analysis):
+    """Una funzione tempo -> energia del segmento, o None se non si puo'.
+
+    Serve a decidere QUALI silenzi meritano di restare: quelli dove la
+    musica cala davvero. Senza la curva non si inventa un criterio - chi
+    chiama sa cosa fare di un None.
+    """
+    if not analysis:
+        return None
+    segs = analysis.get('segs') or []
+    if not segs:
+        return None
+    try:
+        energie = segment_energies(analysis)
+    except Exception:                                    # noqa: BLE001
+        return None
+    fasce = []
+    for i, s in enumerate(segs):
+        inizio = s.get('_startTime')
+        lunghezza = s.get('_length')
+        if inizio is None or not lunghezza:
+            continue
+        fasce.append((float(inizio), float(inizio) + float(lunghezza),
+                      float(energie[i]) if i < len(energie) else 0.0))
+    if not fasce:
+        return None
+
+    def dentro(t):
+        for a, b, e in fasce:
+            if a <= t < b:
+                return e
+        return 0.0
+    return dentro
+
+
+def riempi_i_silenzi(actions, beats, max_battute, silenzi_ammessi=0,
+                     analysis=None, rng=None):
+    """Spezza i buchi troppo lunghi mettendoci dentro dei diretti.
+
+    Sono le manopole `silenzio_massimo_battute` e `silenzi_ammessi`. Un buco
+    piu' lungo del tetto e' un silenzio; i silenzi vengono riempiti, tranne
+    i `silenzi_ammessi` che cadono nei punti a energia piu' bassa - quelli
+    sono la pausa voluta dal brano, e toglierli renderebbe ogni pezzo una
+    fila piatta senza respiro.
+
+    Da dove nasce il buco: `build_move_actions` salta interi segmenti a
+    intensita' zero. Il calo di volume e' reale, ma se si e' chiesta una
+    certa intensita' un minimo va tenuto lo stesso - e' esattamente la
+    richiesta arrivata il 21 settembre.
+
+    Si riempie con diretti a lati alternati, come la manopola della
+    densita': e' il colpo che chiede meno spazio, quindi quello con piu'
+    probabilita' di sopravvivere al controllo di giocabilita' - che gira
+    dopo e ha l'ultima parola. Per questo si fanno alcuni giri: ognuno
+    rimisura i buchi rimasti invece di fidarsi di quanto si era aggiunto.
+
+    Il vuoto PRIMA del primo colpo e quello dopo l'ultimo non si toccano:
+    sono l'introduzione e la coda, non un buco in mezzo alla coreografia, e
+    riempirli di jab sopra un'ambientazione cambierebbe come comincia il
+    brano. Se un giorno servisse anche quello, e' qui che si aggiunge.
+    """
+    max_battute = int(max_battute or 0)
+    if not actions or not beats or max_battute <= 0:
+        return actions
+    ts = [b['_triggerTime'] for b in beats]
+    if len(ts) < 2:
+        return actions
+    rng = rng or random.Random('silenzi')
+    energia = _energia_al_tempo(analysis)
+    silenzi_ammessi = max(0, int(silenzi_ammessi or 0))
+
+    actions = sorted(actions, key=lambda a: a['startTime'])
+    for _giro in range(3):
+        buchi = []
+        for prima, dopo in zip(actions, actions[1:]):
+            quante = _battute_fra(ts, prima['startTime'], dopo['startTime'])
+            if quante > max_battute:
+                buchi.append((quante, prima['startTime'], dopo['startTime']))
+        if not buchi:
+            break
+
+        if silenzi_ammessi:
+            if energia is not None:
+                # i piu' quieti restano; a parita' di quiete resta il piu'
+                # lungo, che e' quello che si sente come pausa voluta
+                ordine = sorted(
+                    range(len(buchi)),
+                    key=lambda k: (energia((buchi[k][1] + buchi[k][2]) / 2.0),
+                                   -buchi[k][0]))
+            else:
+                # senza curva di energia non si sa quale sia giustificato:
+                # si tengono i piu' lunghi, che sono quelli in cui e' piu'
+                # probabile che il brano stia davvero tacendo
+                ordine = sorted(range(len(buchi)), key=lambda k: -buchi[k][0])
+            salvati = set(ordine[:silenzi_ammessi])
+        else:
+            salvati = set()
+
+        da_riempire = [b for k, b in enumerate(buchi) if k not in salvati]
+        if not da_riempire:
+            break
+
+        liberi = _posti_liberi(beats, actions, passo_griglia=2)
+        tempi = [a['startTime'] for a in actions]
+        nuovi = []
+        for quante, t0, t1 in da_riempire:
+            # quanti colpi servono perche' nessun pezzo superi il tetto
+            quanti = (quante - 1) // max_battute
+            if quanti <= 0:
+                continue
+            dentro = [t for t in liberi if t0 + 1e-6 < t < t1 - 1e-6]
+            if not dentro:
+                continue
+            for t in _scegli_centrati(dentro, quanti):
+                j = bisect.bisect_left(tempi, t)
+                vicino = actions[j - 1] if j > 0 else None
+                canale = CH_FRONT
+                if vicino is not None and vicino['moveType'] in ARM_MOVES:
+                    canale = CH_BACK if _lato_di(vicino) == 0 else CH_FRONT
+                nuovi.append({
+                    'startTime': float(t),
+                    'beatNumber': _beat_number_at(beats, t),
+                    'moveType': MOVE_JAB,
+                    'moveChannel': _corsia_alta_o_bassa(MOVE_JAB, canale, rng),
+                    '_silenzio': True,   # da dove viene, per audit e debug
+                })
+        if not nuovi:
+            break
+        actions = sorted(actions + nuovi, key=lambda a: a['startTime'])
+        actions = enforce_playability(actions, beats)
+        actions.sort(key=lambda a: a['startTime'])
+
+    return actions
+
+
 def build_move_actions(analysis, preset=DEFAULT_PRESET, seed=None):
     """Costruisce la lista di MoveCue per un brano gia' analizzato.
 
@@ -2484,6 +2940,32 @@ def build_move_actions(analysis, preset=DEFAULT_PRESET, seed=None):
     # enforce_playability per le regole e da quali misure vengono.
     actions = enforce_playability(actions, beats)
     actions.sort(key=lambda a: a['startTime'])
+    # La densita' chiesta a mano, se c'e', ha l'ultima parola sui preset.
+    # Va DOPO il controllo di giocabilita' perche' deve contare i colpi che
+    # restano davvero, non quelli che erano stati proposti.
+    forzati = _reg('colpi_al_minuto_forzati', 0)
+    if forzati:
+        actions = porta_ai_colpi_al_minuto(
+            actions, beats, forzati,
+            durata_s=analysis.get('duration'), rng=rng)
+    # I silenzi per ultimi, DOPO la densita': diradare puo' riaprire un buco
+    # appena chiuso, mentre il contrario non succede - riempire un silenzio
+    # aggiunge una manciata di colpi e sposta la densita' di pochissimo.
+    # Quando tutte e due le manopole sono alzate vince questa, perche' un
+    # buco di venti secondi si sente e un due per cento di densita' in piu'
+    # no.
+    tetto_silenzio = _reg('silenzio_massimo_battute', 8)
+    if tetto_silenzio:
+        actions = riempi_i_silenzi(
+            actions, beats, tetto_silenzio,
+            silenzi_ammessi=_reg('silenzi_ammessi', 1),
+            analysis=analysis, rng=rng)
+    # Per ultima, dopo ogni passaggio che puo' aver rialzato una corsia: se
+    # sei accosciato il bersaglio deve stare basso.
+    actions = abbassa_i_colpi_fra_squat(actions)
+    # Alla fine di tutto: uno scudo che nascerebbe dietro a un altro non si
+    # vedrebbe, e toglierlo non puo' rompere nessuna distanza.
+    actions = dirada_gli_scudi_sovrapposti(actions)
     return actions
 
 
@@ -2632,6 +3114,110 @@ def describe(move_actions, duration=None):
     return f"{len(move_actions)} eventi ({', '.join(parts)}){rate}"
 
 
+def dirada_gli_scudi_sovrapposti(azioni, distanza_s=None):
+    """Toglie lo scudo che nascerebbe dietro a un altro, invisibile.
+
+    Nel gioco due scudi nascono nello stesso punto e viaggiano in fila
+    (vedi MIN_DISTANZA_SCUDI_S per come lo si e' letto): finche' il primo e'
+    nel corridoio, il secondo e' dietro di lui e non si vede. Chi gioca se
+    lo trova addosso senza averlo mai visto arrivare.
+
+    Si TOGLIE e non si sposta: spostarlo vorrebbe dire metterlo dove la
+    musica non lo chiede, e uno scudo fuori posto si sente piu' di uno
+    scudo in meno. Gli scudi sono comunque la mossa piu' rara della
+    coreografia.
+
+    Lo scudo simultaneo a uno squat non conta come "di troppo": quello e' il
+    combo scudo-basso + squat del repertorio, e i due sono la stessa figura.
+    """
+    if distanza_s is None:
+        distanza_s = MIN_DISTANZA_SCUDI_S
+    if not azioni or not distanza_s or distanza_s <= 0:
+        return azioni
+    ordinate = sorted(azioni, key=lambda a: a['startTime'])
+    con_squat = {round(a['startTime'], 4) for a in ordinate
+                 if a.get('moveType') == MOVE_SQUAT}
+    scudi = [a for a in ordinate if a.get('moveType') == MOVE_BLOCK]
+    via = set()
+    tenuto = None
+    for a in scudi:
+        if (tenuto is None
+                or a['startTime'] - tenuto['startTime'] >= distanza_s - 1e-9):
+            tenuto = a
+            continue
+        # troppo vicini: ne cade uno. Fra i due sopravvive quello in combo
+        # con uno squat, perche' quello e' una figura sola.
+        if (round(a['startTime'], 4) in con_squat
+                and round(tenuto['startTime'], 4) not in con_squat):
+            via.add(id(tenuto))
+            tenuto = a
+        else:
+            via.add(id(a))
+    return [a for a in azioni if id(a) not in via]
+
+
+def abbassa_i_colpi_fra_squat(azioni, finestra_s=1.0):
+    """Un pugno che capita fra due squat passa in corsia bassa.
+
+    Detto da chi gioca il 21/09: stando accosciati, un bersaglio ad altezza
+    normale arriva all'altezza della testa, e tirandogli un pugno si rischia
+    di colpire il visore. Se sei giu', il bersaglio deve stare giu'.
+
+    "Fra due squat" vuol dire con uno squat sia prima sia dopo, senza niente
+    in mezzo, E tutti e due entro `finestra_s` secondi: e' il tratto in cui
+    si e' ancora accosciati. La finestra non e' un dettaglio - senza, la
+    regola prendeva anche un pugno con uno squat mezzo minuto prima e uno
+    mezzo minuto dopo, dove di accosciato non c'e' niente. Il pugno
+    SIMULTANEO a uno squat rientra comunque, ed e' il caso piu' netto.
+
+    Va chiamata DOPO enforce_playability. Quel passaggio, quando declassa
+    una mossa, rialza la corsia bassa (vedi `_declassato`): scegliendo la
+    corsia prima, la scelta sparirebbe senza un errore.
+
+    NOTA ONESTA, dalla prova in VR del 21/09: i diretti in corsia bassa
+    arrivano ma il gioco li disegna alla STESSA altezza dei normali. Questa
+    regola scrive la cosa giusta nel file; quanto protegga davvero dipende
+    da come il gioco rende quella corsia, e sui diretti al momento la
+    risposta misurata e' "per niente". Sui ganci e sui montanti non e'
+    ancora stato verificato.
+    """
+    if not azioni:
+        return azioni
+    ordinate = sorted(azioni, key=lambda a: a['startTime'])
+    istanti_squat = {round(a['startTime'], 4) for a in ordinate
+                     if a.get('moveType') == MOVE_SQUAT}
+
+    def vicino(i, passo):
+        """La mossa piu' vicina a un ISTANTE diverso da questo."""
+        t = ordinate[i]['startTime']
+        j = i + passo
+        while 0 <= j < len(ordinate):
+            if abs(ordinate[j]['startTime'] - t) > 1e-6:
+                return ordinate[j]
+            j += passo
+        return None
+
+    def squat_a_portata(i, passo):
+        a = vicino(i, passo)
+        return (a is not None and a.get('moveType') == MOVE_SQUAT
+                and abs(a['startTime'] - ordinate[i]['startTime']) <= finestra_s + 1e-9)
+
+    toccati = 0
+    for i, a in enumerate(ordinate):
+        if a.get('moveType') not in PUGNI:
+            continue
+        canale = a.get('moveChannel', 0)
+        if canale not in (CH_FRONT, CH_BACK):
+            continue                     # gia' basso, o una corsia centrale
+        giu = (round(a['startTime'], 4) in istanti_squat
+               or (squat_a_portata(i, -1) and squat_a_portata(i, 1)))
+        if giu:
+            a['moveChannel'] = canale + 1        # Front->Front_Low, Back->Back_Low
+            a['_fra_squat'] = True               # per audit e debug
+            toccati += 1
+    return azioni
+
+
 def allinea_scudi_agli_squat(azioni):
     """Lo scudo e' BASSO se e solo se c'e' uno squat nel suo stesso istante.
 
@@ -2721,6 +3307,9 @@ def rileggi_tuning():
     global MIN_GAP_AFTER_SWING_OPPOSITE_BEATS, MIN_GAP_DODGE_BEATS
     global MIN_GAP_BEFORE_SWING_BEATS, MIN_GAP_ARM_SIDECAR_BEATS
     global MAX_SHIFT_BEATS, MAX_SQUAT_CHAIN, MIN_GAP_SCUDO_SQUAT_BEATS
+    global MIN_GAP_SCUDO_PUGNO_MS, MIN_DISTANZA_SCUDI_S
+    global SERIE_MASSIMA, PASSO_SERIE_S
+    global SILENZIO_MASSIMO_BATTUTE, SILENZI_AMMESSI
     MIN_GAP_BEATS = _reg('respiro_minimo', 0.5)
     MIN_GAP_ARM_BEATS = _reg('respiro_fra_colpi_stesso_lato', 1.0)
     MIN_GAP_AFTER_SWING_BEATS = _reg('respiro_dopo_swing_stesso_lato', 1.5)
@@ -2731,6 +3320,13 @@ def rileggi_tuning():
     MAX_SHIFT_BEATS = _reg('spostamento_massimo', 1.0)
     MAX_SQUAT_CHAIN = _reg('catena_massima_di_squat', 3)
     MIN_GAP_SCUDO_SQUAT_BEATS = _reg('respiro_fra_scudo_e_squat', 1.0)
+    MIN_GAP_SCUDO_PUGNO_MS = float(_reg('respiro_fra_scudo_e_pugno_ms', 280))
+    MIN_DISTANZA_SCUDI_S = float(_reg('distanza_minima_fra_scudi_s', 2.0))
+    SERIE_MASSIMA = int(_reg('serie_di_diretti_massima', 4))
+    # dal pannello arrivano millisecondi, qui dentro si ragiona in secondi
+    PASSO_SERIE_S = float(_reg('respiro_dentro_la_serie_ms', 0)) / 1000.0
+    SILENZIO_MASSIMO_BATTUTE = int(_reg('silenzio_massimo_battute', 8))
+    SILENZI_AMMESSI = int(_reg('silenzi_ammessi', 1))
 
     # I dizionari si aggiornano SUL POSTO: altrove qualcuno potrebbe averne
     # tenuto un riferimento, e riassegnarli lo lascerebbe sul vecchio.
